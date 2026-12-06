@@ -102,6 +102,14 @@ FlowPageView(store: store)
 
 UIKit hosts use `FlowHostingController(store:)` instead of `FlowPageView`.
 
+A page draws its backend `nav` bar itself by default, so it works in any container.
+A host that shows the page inside a `NavigationStack` or `NavigationSplitView` can
+hand the title and buttons to the system toolbar instead, with
+`.flowNavigationPlacement(.systemToolbar)`. The system then places them wherever it
+places its own bars, a vertical system bar on some displays included; on wider
+containers and on a fold it decides where each item goes. Without a navigation
+container the toolbar has nowhere to appear, which is why it is off unless set.
+
 ## The JSON contract
 
 A page is sections of widgets. Every widget carries a `type`, an optional `id`,

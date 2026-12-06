@@ -3,8 +3,10 @@ import FlowCore
 
 /// The backend driven navigation bar rendered at the top of a `FlowPageView`.
 ///
-/// Deliberately a plain view rather than a `NavigationStack` toolbar, so pages can
-/// be dropped into whatever navigation container the host already uses.
+/// A plain view rather than a `NavigationStack` toolbar, so pages can be dropped
+/// into whatever navigation container the host already uses. Under
+/// `.flowNavigationPlacement(.systemToolbar)` the page maps `nav` onto the system
+/// toolbar and does not draw this view.
 public struct FlowNavBar: View {
     private let nav: NavModel
     @Environment(\.flowTheme) private var theme
@@ -37,8 +39,8 @@ public struct FlowNavBar: View {
             HStack(spacing: 8) {
                 ForEach(Array((nav.rightButtons ?? []).enumerated()), id: \.offset) { _, button in
                     FlowButton(button) {
-                        // A button with no action does nothing. Dispatching a
-                        // synthetic "none" only put an unhandled entry in the log.
+                        // A button with no action does nothing, so nothing
+                        // unhandled reaches the dispatcher log.
                         guard let action = button.action else { return }
                         relay(action, from: nil)
                     }

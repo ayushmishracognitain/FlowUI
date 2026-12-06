@@ -7,6 +7,10 @@ import FlowCore
 /// states, backend driven nav bar, sticky or scrolling header and footer bars,
 /// sections in every arrangement, pull to refresh and cursor pagination.
 ///
+/// The nav bar is drawn inside the page by default. A host that shows the page in
+/// a `NavigationStack` can hand it to the system toolbar instead with
+/// `.flowNavigationPlacement(.systemToolbar)`.
+///
 /// The page measures its own container and hands it down as
 /// `\.flowLayoutContext`. What it does with the measurement is chosen by the
 /// payload: a page that declares `layout.split` shows two panes once its container
@@ -30,6 +34,7 @@ public struct FlowPageView<LoadingView: View>: View {
     @Environment(\.flowTheme) private var theme
     @Environment(\.flowHostMaxContentWidth) private var hostMaxContentWidth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.flowNavigationPlacement) private var navigationPlacement
 
     /// Creates a page with a custom loading view. Pass a preconfigured dispatcher
     /// to add host handlers (deeplinks, custom action types); omitting it uses the
@@ -49,11 +54,12 @@ public struct FlowPageView<LoadingView: View>: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            if let nav = store.page?.nav {
+            if let nav = store.page?.nav, !navigationPlacement.usesSystemToolbar {
                 FlowNavBar(nav)
             }
             content
         }
+        .modifier(SystemToolbarModifier(nav: systemToolbarNav, relay: relay))
         .background(theme.defaults.pageBackground)
         .background { LayoutProbe(observer: layout) }
         .modifier(LayoutContextInjector(observer: layout))
@@ -97,6 +103,12 @@ public struct FlowPageView<LoadingView: View>: View {
                 context: ActionContext(sourceWidgetID: widgetID, pageStore: store, presenter: presenter)
             )
         }
+    }
+
+    /// The nav handed to the host's navigation container: the page's nav under
+    /// `.systemToolbar`, `nil` under `.page`, where `FlowNavBar` draws it instead.
+    private var systemToolbarNav: NavModel? {
+        navigationPlacement.usesSystemToolbar ? store.page?.nav : nil
     }
 
     /// What the split rule needs from the page on screen. A page without
