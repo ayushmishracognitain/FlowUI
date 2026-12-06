@@ -94,10 +94,9 @@ public final class ActionDispatcher {
     }
 
     private func route(_ action: ActionData, context: ActionContext) async {
-        // The redispatch closure used to capture the same `context` variable that
-        // then stored it, which is a reference cycle on the captured box and leaked
-        // one context per dispatched action. Rebuilding a plain context from locals
-        // means the closure captures values, not the box holding itself.
+        // The context handed to handlers is rebuilt from plain locals, so the
+        // redispatch closure captures values and never the context that stores it.
+        // Capturing the context would be a reference cycle, one per action.
         let widgetID = context.sourceWidgetID
         let store = context.pageStore
         let presenter = context.presenter
