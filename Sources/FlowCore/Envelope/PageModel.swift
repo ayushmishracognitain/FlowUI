@@ -170,9 +170,9 @@ public struct PageModel: Decodable, Sendable {
             // A split page with pagination stays one column; the renderer decides
             // that, and the backend hears about it here.
             diagnostics?.recordNotice(
-                .keyIgnored,
+                .splitRefused,
                 codingPath: container.codingPath + [CodingKeys.layout],
-                message: "Ignored 'layout.split': a page that paginates is shown as one column"
+                message: "Showing one column: a page that paginates does not split"
             )
         }
 

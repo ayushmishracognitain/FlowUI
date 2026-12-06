@@ -125,10 +125,14 @@ public struct FlowPane: RawRepresentable, Hashable, Codable, Sendable {
 /// JSON: `{ "from": "expanded", "primary_fraction": 0.4 }`. Below `from`, and
 /// whenever the renderer refuses the split, the page is one column in document order.
 public struct FlowPageSplit: Codable, Hashable, Sendable {
-    /// The narrowest width class that splits. Only `medium` and `expanded` are valid.
-    public var from: FlowWidthClass
-    /// The share of the width the primary pane takes when no fold divides the container, within 0.25 to 0.75.
-    public var primaryFraction: Double
+    /// The narrowest width class that splits, `medium` or `expanded`.
+    ///
+    /// Read only, so a split never holds a class it cannot split from: make a new
+    /// value with the initializer, which raises `compact` to `medium`.
+    public private(set) var from: FlowWidthClass
+    /// The share of the width the primary pane takes when no fold divides the
+    /// container, within 0.25 to 0.75. Read only, like `from`: the initializer clamps it.
+    public private(set) var primaryFraction: Double
 
     /// The range `primaryFraction` is clamped to, so neither pane collapses.
     static let fractionRange: ClosedRange<Double> = 0.25...0.75

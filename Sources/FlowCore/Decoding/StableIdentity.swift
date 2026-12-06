@@ -65,23 +65,31 @@ struct WidgetIdentifierDeduplicator {
 
 /// Makes a page's section ids unique, keeping the first claimant's id and
 /// suffixing every later one.
+///
+/// Every id the page holds is reserved before anything is renamed, so a suffix
+/// never takes an id the backend sent for another section: `[s, s, s#2]` becomes
+/// `[s, s#3, s#2]`, not `[s, s#2, s#2#2]`.
 struct SectionIdentifierDeduplicator {
     private var seen: Set<String> = []
+    /// The ids the page holds, which no suffix may take.
+    private let reserved: Set<String>
     private let diagnostics: DecodeDiagnostics?
 
-    init(diagnostics: DecodeDiagnostics?) {
+    init(reserving ids: some Sequence<String>, diagnostics: DecodeDiagnostics?) {
+        self.reserved = Set(ids)
         self.diagnostics = diagnostics
     }
 
-    /// Returns `id` when it is still free, otherwise the first free `id#2`, `id#3`
-    /// and so on, recording a `duplicateSectionID` notice for the rename.
+    /// Returns `id` when it is still free, otherwise the first `id#2`, `id#3` and
+    /// so on that is neither claimed nor reserved, recording a `duplicateSectionID`
+    /// notice for the rename.
     mutating func claim(_ id: String, at path: String) -> String {
         if seen.insert(id).inserted {
             return id
         }
         var counter = 2
         var candidate = "\(id)#\(counter)"
-        while !seen.insert(candidate).inserted {
+        while reserved.contains(candidate) || !seen.insert(candidate).inserted {
             counter += 1
             candidate = "\(id)#\(counter)"
         }
@@ -102,9 +110,10 @@ public extension PageModel {
     /// Earlier sections always keep their ids. Applied when a page decodes, and by
     /// `PageStore` after appending a paginated response: the sections already on
     /// screen come first, so they keep their ids and only incoming ones are renamed,
-    /// which keeps the state of everything on screen attached to it.
+    /// which keeps the state of everything on screen attached to it. A renamed
+    /// section never takes an id another section of the page was sent with.
     mutating func makeSectionIdentifiersUnique(recordingTo diagnostics: DecodeDiagnostics? = nil) {
-        var deduplicator = SectionIdentifierDeduplicator(diagnostics: diagnostics)
+        var deduplicator = SectionIdentifierDeduplicator(reserving: sections.map(\.id), diagnostics: diagnostics)
         for index in sections.indices {
             sections[index].id = deduplicator.claim(sections[index].id, at: "sections.\(index)")
         }
@@ -120,6 +129,11 @@ public extension PageModel {
     /// Widgets nested inside a payload, such as accordion items, are not visited:
     /// they are type erased behind `WidgetContent` and only ever iterated by their
     /// own parent, so their ids never have to be unique page wide.
+    ///
+    /// Unlike sections, a suffix may take an id a later widget was sent with,
+    /// which that widget then gives up: `[w, w, w#2]` becomes `[w, w#2, w#2#2]`.
+    /// That is how 1.0 named them, and widget ids are what mutations and widget
+    /// state address, so the rule stays.
     mutating func makeWidgetIdentifiersUnique(recordingTo diagnostics: DecodeDiagnostics? = nil) {
         var deduplicator = WidgetIdentifierDeduplicator(diagnostics: diagnostics)
 
@@ -261,7 +275,10 @@ private extension PageModel {
         recordingTo diagnostics: DecodeDiagnostics?
     ) {
         let isIncomingSection = { (index: Int) in incomingSections.contains(index) }
-        var sectionDeduplicator = SectionIdentifierDeduplicator(diagnostics: diagnostics)
+        var sectionDeduplicator = SectionIdentifierDeduplicator(
+            reserving: sections.map(\.id),
+            diagnostics: diagnostics
+        )
         let keptSections = sections.indices.filter { !isIncomingSection($0) }
         for index in keptSections + sections.indices.filter(isIncomingSection) {
             sections[index].id = sectionDeduplicator.claim(sections[index].id, at: "sections.\(index)")

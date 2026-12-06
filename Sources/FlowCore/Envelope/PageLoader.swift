@@ -54,16 +54,24 @@ public struct FlowClientInfo: Sendable, Hashable, Codable {
         "toast"
     ]
 
+    /// The schema version this version of the framework understands, `"1.1"`.
+    /// Requests announce it unless a host passes another.
+    public static let currentSchemaVersion = "1.1"
+
     /// The newest schema version the client understands, for example `"1.1"`.
     public var schemaVersion: String
     /// The widget `type` strings the client has registered, sorted and unique.
-    public var widgetTypes: [String]
+    ///
+    /// Read only, so the order and uniqueness always hold: make a new value with
+    /// an initializer to change it.
+    public private(set) var widgetTypes: [String]
     /// The built in action `type` strings the client handles, sorted and unique.
     ///
     /// Empty when the description came from a client that does not list its
     /// action types, which a backend treats as "only the 1.0 built in types".
     /// Action types a host handles itself, such as `deeplink`, are not listed.
-    public var actionTypes: [String]
+    /// Read only, like `widgetTypes`.
+    public private(set) var actionTypes: [String]
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
@@ -74,7 +82,7 @@ public struct FlowClientInfo: Sendable, Hashable, Codable {
     /// Creates a description of this client. The widget types are sorted and de
     /// duplicated so equal clients compare equal, and the action types are
     /// `builtInActionTypes`.
-    public init(schemaVersion: String = "1.1", widgetTypes: [String] = []) {
+    public init(schemaVersion: String = FlowClientInfo.currentSchemaVersion, widgetTypes: [String] = []) {
         self.init(schemaVersion: schemaVersion, widgetTypes: widgetTypes, actionTypes: Self.builtInActionTypes)
     }
 
@@ -86,12 +94,13 @@ public struct FlowClientInfo: Sendable, Hashable, Codable {
         self.actionTypes = Array(Set(actionTypes)).sorted()
     }
 
-    /// Decodes a description, sorting the lists the same way the initialisers do.
+    /// Decodes a description, sorting the lists the same way the initializers do.
     /// A missing `action_types` decodes as an empty list.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
-            schemaVersion: try container.decodeIfPresent(String.self, forKey: .schemaVersion) ?? "1.1",
+            schemaVersion: try container.decodeIfPresent(String.self, forKey: .schemaVersion)
+                ?? Self.currentSchemaVersion,
             widgetTypes: try container.decodeIfPresent([String].self, forKey: .widgetTypes) ?? [],
             actionTypes: try container.decodeIfPresent([String].self, forKey: .actionTypes) ?? []
         )

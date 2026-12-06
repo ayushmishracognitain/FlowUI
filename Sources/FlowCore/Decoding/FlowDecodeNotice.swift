@@ -23,6 +23,9 @@ public struct FlowDecodeNotice: Identifiable, Sendable {
         public static let keyIgnored = Code(rawValue: "key_ignored")
         /// A section claimed an id an earlier section already holds, so the later one was renamed.
         public static let duplicateSectionID = Code(rawValue: "duplicate_section_id")
+        /// The page declares `layout.split` and also paginates. The split stays in
+        /// the model, but the renderer shows the page as one column.
+        public static let splitRefused = Code(rawValue: "split_refused")
     }
 
     /// A unique identity for list rendering in debugging tools.

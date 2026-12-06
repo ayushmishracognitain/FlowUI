@@ -255,7 +255,9 @@ final class WireContractTests: XCTestCase {
         """, diagnostics: diagnostics)
         XCTAssertNotNil(page.layout?.split, "The renderer decides to stay one column")
         XCTAssertTrue(page.paginates)
-        XCTAssertEqual(diagnostics.notices.map(\.code), [.keyIgnored])
+        XCTAssertEqual(diagnostics.notices.map(\.code), [.splitRefused])
+        XCTAssertEqual(diagnostics.notices.first?.message, "Showing one column: a page that paginates does not split")
+        XCTAssertEqual(FlowDecodeNotice.Code.splitRefused.rawValue, "split_refused")
     }
 
     // MARK: - Section ids
@@ -297,7 +299,8 @@ final class WireContractTests: XCTestCase {
 
     func testClientInfoHeaderFields() {
         let client = FlowClientInfo(widgetTypes: ["note_row", "banner", "note_row", "accordion"])
-        XCTAssertEqual(client.schemaVersion, "1.1")
+        XCTAssertEqual(FlowClientInfo.currentSchemaVersion, "1.1")
+        XCTAssertEqual(client.schemaVersion, FlowClientInfo.currentSchemaVersion)
         XCTAssertEqual(client.widgetTypes, ["accordion", "banner", "note_row"])
         XCTAssertEqual(client.actionTypes, FlowClientInfo.builtInActionTypes)
         XCTAssertEqual(client.headerFields, [
@@ -324,7 +327,7 @@ final class WireContractTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(FlowClientInfo.self, from: data), client)
     }
 
-    func testBothRequestInitialisers() {
+    func testBothRequestInitializers() {
         let plain = PageRequest(pageID: "notes", kind: .initial)
         XCTAssertNil(plain.client)
         XCTAssertEqual(plain.pageID, "notes")
@@ -352,7 +355,7 @@ final class WireContractTests: XCTestCase {
         XCTAssertEqual(layout, again)
     }
 
-    func testInitialisersWithoutNewArgumentsLeaveNewPropertiesUnset() {
+    func testInitializersWithoutNewArgumentsLeaveNewPropertiesUnset() {
         XCTAssertNil(SectionLayout().minItemWidth)
         XCTAssertNil(WidgetLayout().maxWidth)
         XCTAssertNil(PageModel(id: "notes").layout)
