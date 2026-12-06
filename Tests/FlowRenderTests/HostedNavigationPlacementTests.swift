@@ -157,6 +157,9 @@ final class HostedNavigationPlacementTests: XCTestCase {
         defer { window.close() }
 
         try await waitUntil { store.page != nil && !StateLog.shared.tokens.isEmpty }
+        // The window takes the title from the scene on a later pass than the widget's
+        // first appearance, and on a slow machine that pass comes well after it.
+        try await settle { window.title == "Home" }
         XCTAssertEqual(window.title, "Home")
         XCTAssertNotNil(store.page?.nav)
 
@@ -194,7 +197,7 @@ final class HostedNavigationPlacementTests: XCTestCase {
 
         await store.refresh()
         try await waitUntil { store.page?.nav?.title != nil }
-        try await Task.sleep(for: .milliseconds(100))
+        try await settle { window.title == "Home" }
         XCTAssertEqual(window.title, "Home", "the nav's title applies inside the host's, as `navigationTitle` does")
     }
 
@@ -222,6 +225,15 @@ final class HostedNavigationPlacementTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTFail("the condition never held")
+    }
+
+    /// Waits up to three seconds for `condition`, without failing, so the assertion
+    /// after it reports the value that was actually there.
+    private func settle(_ condition: () -> Bool) async throws {
+        for _ in 0..<300 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     /// The height `FlowNavBar` takes for the test page's nav, measured on its own.
