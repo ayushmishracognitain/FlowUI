@@ -156,7 +156,7 @@ final class WireContractTests: XCTestCase {
             ]}}
         """, diagnostics: diagnostics)
         XCTAssertEqual(page.layout?.maxContentWidth, 720)
-        XCTAssertEqual(page.layout?.split, PageSplit(from: .medium, primaryFraction: 0.6))
+        XCTAssertEqual(page.layout?.split, FlowPageSplit(from: .medium, primaryFraction: 0.6))
         XCTAssertEqual(page.sections[0].layout.minItemWidth, 320)
         XCTAssertEqual(page.sections[0].widgets[0].layout.maxWidth, 480)
         XCTAssertEqual(page.sections.map(\.pane), [.primary, .secondary])
@@ -174,7 +174,7 @@ final class WireContractTests: XCTestCase {
         let high = try decodePage(#"{"page": {"id": "b", "layout": {"split": {"primary_fraction": 0.9}}}}"#)
         XCTAssertEqual(low.layout?.split?.primaryFraction, 0.25)
         XCTAssertEqual(high.layout?.split?.primaryFraction, 0.75)
-        XCTAssertEqual(PageSplit(primaryFraction: 2).primaryFraction, 0.75)
+        XCTAssertEqual(FlowPageSplit(primaryFraction: 2).primaryFraction, 0.75)
     }
 
     // MARK: - New keys, wrong values
@@ -244,7 +244,7 @@ final class WireContractTests: XCTestCase {
         )
         XCTAssertNil(page.layout?.split)
         XCTAssertEqual(diagnostics.notices.count, 1)
-        XCTAssertEqual(PageSplit(from: .compact).from, .medium)
+        XCTAssertEqual(FlowPageSplit(from: .compact).from, .medium)
     }
 
     func testSplitWithPaginationRecordsANotice() throws {
@@ -347,8 +347,8 @@ final class WireContractTests: XCTestCase {
     }
 
     func testPageLayoutRoundTrips() throws {
-        let layout = PageLayout(maxContentWidth: 720, split: PageSplit(from: .medium, primaryFraction: 0.4))
-        let again = try JSONDecoder().decode(PageLayout.self, from: try JSONEncoder().encode(layout))
+        let layout = FlowPageLayout(maxContentWidth: 720, split: FlowPageSplit(from: .medium, primaryFraction: 0.4))
+        let again = try JSONDecoder().decode(FlowPageLayout.self, from: try JSONEncoder().encode(layout))
         XCTAssertEqual(layout, again)
     }
 
@@ -360,6 +360,6 @@ final class WireContractTests: XCTestCase {
         XCTAssertEqual(SectionLayout(arrangement: .grid, minItemWidth: 160).minItemWidth, 160)
         XCTAssertEqual(WidgetLayout(maxWidth: 480).maxWidth, 480)
         XCTAssertEqual(SectionModel(id: "sec_trip_notes", pane: .secondary).pane, .secondary)
-        XCTAssertEqual(PageModel(id: "trip", layout: PageLayout(maxContentWidth: 720)).layout?.maxContentWidth, 720)
+        XCTAssertEqual(PageModel(id: "trip", layout: FlowPageLayout(maxContentWidth: 720)).layout?.maxContentWidth, 720)
     }
 }

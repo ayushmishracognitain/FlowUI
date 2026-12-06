@@ -141,7 +141,7 @@ struct LayoutContextInjector: ViewModifier {
 /// Narrows `\.flowLayoutContext` to one pane of a split page.
 struct PaneContextInjector: ViewModifier {
     let pane: FlowPane
-    let split: PageSplit
+    let split: FlowPageSplit
     @Environment(\.flowLayoutContext) private var container
     @Environment(\.flowFoldRegion) private var fold
 

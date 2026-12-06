@@ -48,8 +48,8 @@ final class ThreadStateScopeTests: XCTestCase {
         let registry = WidgetRegistry()
         FlowWidgets.register(on: registry)
         registry.register(CountProbeView.self)
-        let thread = ThreadWidget(
-            content: ThreadContent(root: probe("post"), replies: [ThreadReply(widget: probe("reply"))]),
+        let thread = FlowThreadWidget(
+            content: FlowThreadContent(root: probe("post"), replies: [FlowThreadReply(widget: probe("reply"))]),
             context: WidgetContext(widgetID: threadID, actions: .none, state: store) { _, _ in }
         )
         .frame(width: 200)
@@ -61,7 +61,8 @@ final class ThreadStateScopeTests: XCTestCase {
     func testRepliesWithTheSameIDInTwoThreadsKeepSeparateState() {
         let store = WidgetStateStore()
         let reply = ThreadRowID.root("post").child("reply", occurrence: 0)
-        store.scoped(ThreadWidget.stateScope(threadID: "thread_a", row: reply)).set(3, widgetID: "reply", key: "count")
+        let scope = FlowThreadWidget.stateScope(threadID: "thread_a", row: reply)
+        store.scoped(scope).set(3, widgetID: "reply", key: "count")
         store.set(9, widgetID: "reply", key: "count")
 
         render(threadID: "thread_a", store: store)
@@ -79,10 +80,10 @@ final class ThreadStateScopeTests: XCTestCase {
         let root = ThreadRowID.root("post")
         let reply = root.child("reply", occurrence: 0)
         let scopes: Set<String> = [
-            ThreadWidget.stateScope(threadID: "a", row: root),
-            ThreadWidget.stateScope(threadID: "a", row: reply),
-            ThreadWidget.stateScope(threadID: "b", row: reply),
-            ThreadWidget.stateScope(threadID: "a", row: root.child("reply", occurrence: 1))
+            FlowThreadWidget.stateScope(threadID: "a", row: root),
+            FlowThreadWidget.stateScope(threadID: "a", row: reply),
+            FlowThreadWidget.stateScope(threadID: "b", row: reply),
+            FlowThreadWidget.stateScope(threadID: "a", row: root.child("reply", occurrence: 1))
         ]
         XCTAssertEqual(scopes.count, 4)
     }

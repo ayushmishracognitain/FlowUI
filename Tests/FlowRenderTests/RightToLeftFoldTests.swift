@@ -35,7 +35,7 @@ final class RightToLeftFoldTests: XCTestCase {
         )
         let widths = FlowLayoutResolver.paneWidths(
             containerWidth: 800,
-            split: PageSplit(from: .expanded, primaryFraction: 0.6),
+            split: FlowPageSplit(from: .expanded, primaryFraction: 0.6),
             fold: fold
         )
         // The primary pane leads, so it is the 480 points right of the fold.

@@ -18,12 +18,12 @@ final class ThreadWidgetTests: XCTestCase {
         return try decoder.decode(AnyWidget.self, from: Data(json.utf8))
     }
 
-    private func decodeThread(_ data: String, diagnostics: DecodeDiagnostics? = nil) throws -> ThreadContent {
+    private func decodeThread(_ data: String, diagnostics: DecodeDiagnostics? = nil) throws -> FlowThreadContent {
         let widget = try decodeWidget(#"{ "type": "thread", "id": "t", "data": \#(data) }"#, diagnostics: diagnostics)
-        return try XCTUnwrap(widget.content as? ThreadContent, "Expected a thread, got \(widget.content)")
+        return try XCTUnwrap(widget.content as? FlowThreadContent, "Expected a thread, got \(widget.content)")
     }
 
-    private func ids(_ replies: [ThreadReply]) -> [String] {
+    private func ids(_ replies: [FlowThreadReply]) -> [String] {
         replies.map(\.widget.id)
     }
 
@@ -56,7 +56,7 @@ final class ThreadWidgetTests: XCTestCase {
         XCTAssertEqual(content.root.id, "q")
         XCTAssertEqual(ids(content.replies), ["r1", "r2"])
         XCTAssertEqual(ids(content.replies[0].replies), ["r1a"])
-        XCTAssertEqual(content.connector, ThreadConnectorStyle(
+        XCTAssertEqual(content.connector, FlowThreadConnectorStyle(
             color: ColorData(hex: "#D1D1D6", darkHex: "#48484D"),
             width: 2, indent: 36, lineOffset: 32, lineStart: 20, elbowEnd: 16,
             elbowRadius: 11, rowAnchor: .top, anchorOffset: 24
@@ -74,7 +74,7 @@ final class ThreadWidgetTests: XCTestCase {
     func testMinimalPayloadTakesEveryDefault() throws {
         let content = try decodeThread(#"{ "root": { "type": "title_block", "data": { "title": "Alone" } } }"#)
         XCTAssertTrue(content.replies.isEmpty)
-        XCTAssertEqual(content.connector, ThreadConnectorStyle())
+        XCTAssertEqual(content.connector, FlowThreadConnectorStyle())
         XCTAssertNil(content.divider)
         XCTAssertNil(content.collapseAfter)
     }
@@ -114,9 +114,12 @@ final class ThreadWidgetTests: XCTestCase {
         """)
         XCTAssertTrue(content.collapsible)
         XCTAssertTrue(content.initiallyCollapsed)
-        XCTAssertEqual(content.replies[0].connector, ThreadConnectorOverride(indent: 30, lineOffset: 26, lineStart: 14))
-        let applied = ThreadConnectorStyle(elbowEnd: 12).applying(content.replies[0].connector)
-        XCTAssertEqual(applied, ThreadConnectorStyle(indent: 30, lineOffset: 26, lineStart: 14, elbowEnd: 12))
+        XCTAssertEqual(
+            content.replies[0].connector,
+            FlowThreadConnectorOverride(indent: 30, lineOffset: 26, lineStart: 14)
+        )
+        let applied = FlowThreadConnectorStyle(elbowEnd: 12).applying(content.replies[0].connector)
+        XCTAssertEqual(applied, FlowThreadConnectorStyle(indent: 30, lineOffset: 26, lineStart: 14, elbowEnd: 12))
     }
 
     func testBadReplyIsDroppedWhileSiblingsStay() throws {
@@ -159,7 +162,7 @@ final class ThreadWidgetTests: XCTestCase {
             deepest = first.widget.id
             replies = first.replies
         }
-        XCTAssertEqual(level, ThreadContent.maximumDepth)
+        XCTAssertEqual(level, FlowThreadContent.maximumDepth)
         XCTAssertEqual(deepest, "l4")
         let entry = try XCTUnwrap(diagnostics.entries.first { $0.widgetType == "thread" })
         XCTAssertEqual(entry.kind, .droppedElement)
@@ -184,7 +187,7 @@ final class ThreadWidgetTests: XCTestCase {
         """, diagnostics: diagnostics)
         let inner = content.replies[0].replies[0].replies[0]
         XCTAssertEqual(inner.widget.id, "inner")
-        let innerThread = try XCTUnwrap(inner.widget.content as? ThreadContent)
+        let innerThread = try XCTUnwrap(inner.widget.content as? FlowThreadContent)
         XCTAssertEqual(ids(innerThread.replies), ["n1"])
         XCTAssertTrue(innerThread.replies[0].replies.isEmpty)
         let entry = try XCTUnwrap(diagnostics.entries.first { $0.widgetType == "thread" })
@@ -192,7 +195,7 @@ final class ThreadWidgetTests: XCTestCase {
     }
 
     func testRowAnchorFallsBackToCenter() throws {
-        let cases: [(json: String, expected: ThreadRowAnchor)] = [
+        let cases: [(json: String, expected: FlowThreadRowAnchor)] = [
             (#""top""#, .top),
             (#""TOP""#, .top),
             (#""center""#, .center),
@@ -201,7 +204,7 @@ final class ThreadWidgetTests: XCTestCase {
         ]
         for testCase in cases {
             let style = try JSONDecoder().decode(
-                ThreadConnectorStyle.self,
+                FlowThreadConnectorStyle.self,
                 from: Data(#"{ "row_anchor": \#(testCase.json) }"#.utf8)
             )
             XCTAssertEqual(style.rowAnchor, testCase.expected, "row_anchor \(testCase.json)")
@@ -221,7 +224,7 @@ final class ThreadWidgetTests: XCTestCase {
           "more_title": { "no_text": true }
         }
         """)
-        let defaults = ThreadConnectorStyle()
+        let defaults = FlowThreadConnectorStyle()
         XCTAssertNil(content.connector.color)
         XCTAssertEqual(content.connector.width, defaults.width)
         XCTAssertEqual(content.connector.indent, defaults.indent)

@@ -27,8 +27,8 @@ import FlowRender
 /// A closed row has no line under it. Rows that come and go fade while the rows
 /// around them move, and the lines move and fade with them in the same animation,
 /// so a line never points at a row that is not on screen.
-public struct ThreadWidget: WidgetView {
-    private let content: ThreadContent
+public struct FlowThreadWidget: WidgetView {
+    private let content: FlowThreadContent
     private let context: WidgetContext
 
     @Environment(\.flowRegistry) private var registry
@@ -37,9 +37,9 @@ public struct ThreadWidget: WidgetView {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedRow: ThreadRowID?
     /// The width of the chevron strip at the user's text size.
-    @ScaledMetric(relativeTo: .body) private var toggleStripWidth = ThreadWidget.toggleWidth
+    @ScaledMetric(relativeTo: .body) private var toggleStripWidth = FlowThreadWidget.toggleWidth
     /// The chevron's point size at the user's text size.
-    @ScaledMetric(relativeTo: .body) private var chevronPointSize = CGFloat(ThreadWidget.chevronSize)
+    @ScaledMetric(relativeTo: .body) private var chevronPointSize = CGFloat(FlowThreadWidget.chevronSize)
 
     /// The animation an `accordion` opens and closes with.
     static let animation = Animation.spring(duration: 0.3)
@@ -120,7 +120,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     /// Creates the view for a decoded thread.
-    public init(content: ThreadContent, context: WidgetContext) {
+    public init(content: FlowThreadContent, context: WidgetContext) {
         self.content = content
         self.context = context
     }
@@ -326,7 +326,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     /// What decides which rows show, read from the page's widget state.
-    static func rules(for content: ThreadContent, state: WidgetStateStore, widgetID: String,
+    static func rules(for content: FlowThreadContent, state: WidgetStateStore, widgetID: String,
                       policy: UnknownWidgetPolicy) -> ThreadRows.Rules {
         let startsCollapsed = content.initiallyCollapsed
         return ThreadRows.Rules(

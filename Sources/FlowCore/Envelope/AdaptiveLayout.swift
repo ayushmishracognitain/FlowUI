@@ -124,7 +124,7 @@ public struct FlowPane: RawRepresentable, Hashable, Codable, Sendable {
 ///
 /// JSON: `{ "from": "expanded", "primary_fraction": 0.4 }`. Below `from`, and
 /// whenever the renderer refuses the split, the page is one column in document order.
-public struct PageSplit: Codable, Hashable, Sendable {
+public struct FlowPageSplit: Codable, Hashable, Sendable {
     /// The narrowest width class that splits. Only `medium` and `expanded` are valid.
     public var from: FlowWidthClass
     /// The share of the width the primary pane takes when no fold divides the container, within 0.25 to 0.75.
@@ -175,13 +175,13 @@ public struct PageSplit: Codable, Hashable, Sendable {
 /// Page level layout that applies on wider containers and changes nothing on a phone.
 ///
 /// Every key is optional and decodes leniently: a value of the wrong type is
-/// ignored and recorded as a `DecodeNotice`, so a new key can never make a page
+/// ignored and recorded as a `FlowDecodeNotice`, so a new key can never make a page
 /// render less than it would without it.
-public struct PageLayout: Codable, Hashable, Sendable {
+public struct FlowPageLayout: Codable, Hashable, Sendable {
     /// Caps and centres a single column page at this width in points; backgrounds stay edge to edge.
     public var maxContentWidth: Double?
     /// Shows the page as two panes from a width class on, when the renderer accepts it.
-    public var split: PageSplit?
+    public var split: FlowPageSplit?
 
     private enum CodingKeys: String, CodingKey {
         case maxContentWidth = "max_content_width"
@@ -189,7 +189,7 @@ public struct PageLayout: Codable, Hashable, Sendable {
     }
 
     /// Creates a page layout; every value is optional.
-    public init(maxContentWidth: Double? = nil, split: PageSplit? = nil) {
+    public init(maxContentWidth: Double? = nil, split: FlowPageSplit? = nil) {
         self.maxContentWidth = maxContentWidth
         self.split = split
     }
@@ -199,7 +199,7 @@ public struct PageLayout: Codable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let diagnostics = decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics
         maxContentWidth = container.decodeLength(forKey: .maxContentWidth, recordingTo: diagnostics)
-        split = container.decodeLeniently(PageSplit.self, forKey: .split, recordingTo: diagnostics)
+        split = container.decodeLeniently(FlowPageSplit.self, forKey: .split, recordingTo: diagnostics)
     }
 
     /// Encodes the keys that are set.

@@ -66,7 +66,7 @@ struct ThreadRow: Identifiable {
     /// The row's leading edge from the thread's leading edge.
     let leading: CGFloat
     /// The geometry of the lines that hang from this row.
-    let lineStyle: ThreadConnectorStyle
+    let lineStyle: FlowThreadConnectorStyle
     /// Whether the row has replies to show or hide.
     let hasReplies: Bool
     /// Whether those replies are hidden.
@@ -100,21 +100,21 @@ enum ThreadRows {
         let depth: Int
         let parent: Int?
         let leading: CGFloat
-        let lineStyle: ThreadConnectorStyle
+        let lineStyle: FlowThreadConnectorStyle
     }
 
     /// The visible rows in reading order: each reply follows its parent and comes
     /// before the parent's next sibling.
     static func rows(
         root: AnyWidget,
-        replies: [ThreadReply],
-        style: ThreadConnectorStyle,
+        replies: [FlowThreadReply],
+        style: FlowThreadConnectorStyle,
         rules: Rules = Rules()
     ) -> [ThreadRow] {
         guard rules.isShown(root) else { return [] }
         var rows: [ThreadRow] = []
 
-        func append(_ widget: AnyWidget, id: ThreadRowID, replies: [ThreadReply], at place: Place) {
+        func append(_ widget: AnyWidget, id: ThreadRowID, replies: [FlowThreadReply], at place: Place) {
             let (depth, parent, leading, lineStyle) = (place.depth, place.parent, place.leading, place.lineStyle)
             let shown = replies.filter { rules.isShown($0.widget) }
             let collapsed = rules.collapsible && !shown.isEmpty && rules.isCollapsed(id, parent == nil)
@@ -168,10 +168,10 @@ enum ThreadGeometry {
         let leading: CGFloat
         let minY: CGFloat
         let height: CGFloat
-        let anchor: ThreadRowAnchor
+        let anchor: FlowThreadRowAnchor
         let anchorOffset: CGFloat
         /// The geometry of the lines that hang from this row.
-        let lineStyle: ThreadConnectorStyle
+        let lineStyle: FlowThreadConnectorStyle
 
         var anchorY: CGFloat {
             ThreadGeometry.anchorY(minY: minY, height: height, anchor: anchor, offset: anchorOffset)
@@ -232,7 +232,7 @@ enum ThreadGeometry {
     }
 
     /// The y of a row's anchor: its centre or its top, moved down by `offset`.
-    static func anchorY(minY: CGFloat, height: CGFloat, anchor: ThreadRowAnchor, offset: CGFloat) -> CGFloat {
+    static func anchorY(minY: CGFloat, height: CGFloat, anchor: FlowThreadRowAnchor, offset: CGFloat) -> CGFloat {
         switch anchor {
         case .top: minY + offset
         default: minY + height / 2 + offset

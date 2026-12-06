@@ -49,7 +49,7 @@ private enum ThreadPreview {
     static let registry: WidgetRegistry = {
         let registry = WidgetRegistry()
         registry.register(PreviewPersonRow.self)
-        registry.register(ThreadWidget.self)
+        registry.register(FlowThreadWidget.self)
         return registry
     }()
 
@@ -83,9 +83,9 @@ private enum ThreadPreview {
     /// Two levels: a sign in address with the accounts under it, opening and closing.
     static let accounts = AnyWidget(
         id: "group_reading_desk",
-        type: ThreadContent.widgetType,
+        type: FlowThreadContent.widgetType,
         layout: card,
-        content: ThreadContent(
+        content: FlowThreadContent(
             root: person(
                 "group_head", "@", "reading.desk@example.com", "3 accounts", avatar: 40, square: true,
                 layout: WidgetLayout(
@@ -94,12 +94,12 @@ private enum ThreadPreview {
                 )
             ),
             replies: ["Daily pages", "Margins", "Slow reads"].enumerated().map { index, name in
-                ThreadReply(widget: person(
+                FlowThreadReply(widget: person(
                     "acc_\(index)", String(name.prefix(1)), name, "Updated \(index + 1) h ago", avatar: 28,
                     layout: WidgetLayout(padding: EdgeInsetsData(top: 18, right: 12, bottom: 18))
                 ))
             },
-            connector: ThreadConnectorStyle(
+            connector: FlowThreadConnectorStyle(
                 color: ColorData(hex: "#D1D1D6", darkHex: "#48484D"),
                 width: 2,
                 indent: 48,
@@ -119,27 +119,27 @@ private enum ThreadPreview {
         }
         return AnyWidget(
             id: "walden_discussion",
-            type: ThreadContent.widgetType,
+            type: FlowThreadContent.widgetType,
             layout: WidgetLayout(padding: EdgeInsetsData(top: 8, left: 16, right: 0, bottom: 8)),
-            content: ThreadContent(
+            content: FlowThreadContent(
                 root: comment("c0", "AM", "Asha", "Is Walden a memoir or an argument? It reads like both to me."),
                 replies: [
-                    ThreadReply(
+                    FlowThreadReply(
                         widget: comment("c1", "JR", "Jon", "An argument dressed as a memoir."),
                         replies: [
-                            ThreadReply(
+                            FlowThreadReply(
                                 widget: comment("c1a", "AM", "Asha", "The bean field chapter changes my mind."),
                                 replies: [
-                                    ThreadReply(widget: comment("c1a1", "LK", "Lea", "Same, the quietest chapter."))
+                                    FlowThreadReply(widget: comment("c1a1", "LK", "Lea", "Same, the quietest chapter."))
                                 ]
                             ),
-                            ThreadReply(widget: comment("c1b", "TS", "Tomas", "Two years told as one, on purpose."))
+                            FlowThreadReply(widget: comment("c1b", "TS", "Tomas", "Two years told as one, on purpose."))
                         ]
                     ),
-                    ThreadReply(widget: comment("c2", "LK", "Lea", "A memoir that keeps arguing with its reader.")),
-                    ThreadReply(widget: comment("c3", "PN", "Priya", "Read Economy last, it lands better."))
+                    FlowThreadReply(widget: comment("c2", "LK", "Lea", "A memoir that keeps arguing with its reader.")),
+                    FlowThreadReply(widget: comment("c3", "PN", "Priya", "Read Economy last, it lands better."))
                 ],
-                connector: ThreadConnectorStyle(
+                connector: FlowThreadConnectorStyle(
                     color: ColorData(hex: "#D1D1D6", darkHex: "#48484D"),
                     width: 1.5,
                     indent: 44,

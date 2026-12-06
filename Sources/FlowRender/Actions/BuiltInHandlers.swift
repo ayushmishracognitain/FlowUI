@@ -92,10 +92,10 @@ public struct SwitchPageActionHandler: ActionHandler {
 
     /// Switches the context's page store to the action's `page_id`.
     public func handle(_ action: ActionData, context: ActionContext) async -> Bool {
-        guard action.type == SwitchPageAction.type else { return false }
+        guard action.type == FlowSwitchPageAction.type else { return false }
         // Claimed even when unusable, like a malformed toast, so the problem is
         // reported as a bad payload rather than as an unhandled type.
-        guard let pageID = (try? action.payload(SwitchPageAction.self))?.pageID else {
+        guard let pageID = (try? action.payload(FlowSwitchPageAction.self))?.pageID else {
             report("A 'switch_page' action needs a non empty 'page_id' string, got: \(action.raw)")
             return true
         }

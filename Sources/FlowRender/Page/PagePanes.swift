@@ -28,7 +28,7 @@ struct PageBarStack: View {
 /// belong to the primary pane, and the toast is centred over it.
 struct PagePanes: View {
     let page: PageModel
-    let split: PageSplit
+    let split: FlowPageSplit
     let toast: ToastData?
     let refreshes: Bool
     /// Changes when a `switch_page` lands; each pane then returns to its top.
@@ -91,7 +91,7 @@ struct PagePanes: View {
 /// This view reads only the fold, so its body runs when the fold moves; the
 /// panes it wraps are built by its parent and are not rebuilt here.
 private struct PaneContainer<Content: View>: View {
-    let split: PageSplit
+    let split: FlowPageSplit
     @ViewBuilder let content: Content
     @Environment(\.flowFoldRegion) private var fold
 
@@ -110,7 +110,7 @@ private struct PaneContainer<Content: View>: View {
 /// come from `FlowLayoutResolver`, the same function the split rule and the pane
 /// contexts use.
 private struct PaneLayout: Layout {
-    let split: PageSplit
+    let split: FlowPageSplit
     let fold: FoldRegion?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

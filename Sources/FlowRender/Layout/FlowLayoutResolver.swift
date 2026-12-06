@@ -93,7 +93,7 @@ enum FlowLayoutResolver {
     /// compact, and each pane would be at least `minimumPaneWidth` wide. Anything
     /// else is one column in document order, which is what every older client shows.
     static func splitDecision( // swiftlint:disable:this function_parameter_count
-        split: PageSplit?,
+        split: FlowPageSplit?,
         hasPrimary: Bool,
         hasSecondary: Bool,
         paginates: Bool,

@@ -65,7 +65,7 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
     public var maxWidth: Double?
     /// A drop shadow behind the widget's shape, outside its corner clipping. Drawn
     /// only when present, so a layout without it renders exactly as before.
-    public var shadow: ShadowData?
+    public var shadow: FlowShadowData?
 
     private enum CodingKeys: String, CodingKey {
         case margin
@@ -134,7 +134,7 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
         width = try container.decodeIfPresent(WidgetWidth.self, forKey: .width)
         let diagnostics = decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics
         maxWidth = container.decodeLength(forKey: .maxWidth, recordingTo: diagnostics)
-        shadow = container.decodeLeniently(ShadowData.self, forKey: .shadow, recordingTo: diagnostics)
+        shadow = container.decodeLeniently(FlowShadowData.self, forKey: .shadow, recordingTo: diagnostics)
     }
 
     /// Encodes every key that is set, with the same snake case names it decodes.

@@ -12,8 +12,8 @@ final class ThreadLayoutTests: XCTestCase {
 
     // MARK: - Rows
 
-    private func reply(_ id: String, _ replies: [ThreadReply] = [], tap: Bool = false) -> ThreadReply {
-        ThreadReply(widget: widget(id, tap: tap), replies: replies)
+    private func reply(_ id: String, _ replies: [FlowThreadReply] = [], tap: Bool = false) -> FlowThreadReply {
+        FlowThreadReply(widget: widget(id, tap: tap), replies: replies)
     }
 
     private func widget(_ id: String, tap: Bool = false) -> AnyWidget {
@@ -25,7 +25,7 @@ final class ThreadLayoutTests: XCTestCase {
         )
     }
 
-    private func rows(_ replies: [ThreadReply], style: ThreadConnectorStyle = ThreadConnectorStyle(),
+    private func rows(_ replies: [FlowThreadReply], style: FlowThreadConnectorStyle = FlowThreadConnectorStyle(),
                       rules: ThreadRows.Rules = ThreadRows.Rules()) -> [ThreadRow] {
         ThreadRows.rows(root: widget("root"), replies: replies, style: style, rules: rules)
     }
@@ -50,10 +50,12 @@ final class ThreadLayoutTests: XCTestCase {
     }
 
     func testReplyGeometryAppliesToItsOwnReplies() {
-        let platform = ThreadReply(
-            widget: widget("p"), replies: [reply("acc")], connector: ThreadConnectorOverride(indent: 30, lineOffset: 26)
+        let platform = FlowThreadReply(
+            widget: widget("p"),
+            replies: [reply("acc")],
+            connector: FlowThreadConnectorOverride(indent: 30, lineOffset: 26)
         )
-        let result = rows([platform], style: ThreadConnectorStyle(indent: 36, lineOffset: 32))
+        let result = rows([platform], style: FlowThreadConnectorStyle(indent: 36, lineOffset: 32))
         XCTAssertEqual(result.map(\.leading), [0, 36, 66])
         XCTAssertEqual(result.map(\.lineStyle.lineOffset), [32, 26, 26])
     }
@@ -90,16 +92,21 @@ final class ThreadLayoutTests: XCTestCase {
     // MARK: - State
 
     private func content(
-        _ replies: [ThreadReply],
+        _ replies: [FlowThreadReply],
         collapsible: Bool = true,
         collapseAfter: Int? = nil
-    ) -> ThreadContent {
-        ThreadContent(root: widget("root"), replies: replies, collapsible: collapsible, collapseAfter: collapseAfter)
+    ) -> FlowThreadContent {
+        FlowThreadContent(
+            root: widget("root"),
+            replies: replies,
+            collapsible: collapsible,
+            collapseAfter: collapseAfter
+        )
     }
 
     @MainActor
-    private func visible(_ content: ThreadContent, in store: WidgetStateStore, thread: String) -> [String] {
-        let rules = ThreadWidget.rules(for: content, state: store, widgetID: thread, policy: .skip)
+    private func visible(_ content: FlowThreadContent, in store: WidgetStateStore, thread: String) -> [String] {
+        let rules = FlowThreadWidget.rules(for: content, state: store, widgetID: thread, policy: .skip)
         return ThreadRows.rows(root: content.root, replies: content.replies, style: content.connector, rules: rules)
             .map(\.id.key)
     }
@@ -116,7 +123,7 @@ final class ThreadLayoutTests: XCTestCase {
             "root/p#1", "root/p#1/x", "root/p#1/y", "root/p#1#more"
         ])
         let parent = ThreadRowID.root("root").child("p", occurrence: 0)
-        store.set(true, widgetID: "t1", key: ThreadWidget.revealKey(parentOf: parent.more))
+        store.set(true, widgetID: "t1", key: FlowThreadWidget.revealKey(parentOf: parent.more))
         XCTAssertEqual(visible(thread, in: store, thread: "t1"), [
             "root", "root/p", "root/p/x", "root/p/y", "root/p/z",
             "root/p#1", "root/p#1/x", "root/p#1/y", "root/p#1#more"
@@ -131,10 +138,10 @@ final class ThreadLayoutTests: XCTestCase {
         XCTAssertEqual(visible(thread, in: store, thread: "t1").count, 6, "Collapsible threads start open")
 
         let platform = ThreadRowID.root("root").child("p", occurrence: 0)
-        store.set(true, widgetID: "t1", key: ThreadWidget.collapseKey(platform))
+        store.set(true, widgetID: "t1", key: FlowThreadWidget.collapseKey(platform))
         XCTAssertEqual(visible(thread, in: store, thread: "t1"), ["root", "root/p", "root/q", "root/q/b1"])
 
-        store.set(true, widgetID: "t1", key: ThreadWidget.collapseKey(.root("root")))
+        store.set(true, widgetID: "t1", key: FlowThreadWidget.collapseKey(.root("root")))
         XCTAssertEqual(visible(thread, in: store, thread: "t1"), ["root"])
         XCTAssertEqual(visible(thread, in: store, thread: "t2").count, 6)
 
@@ -145,11 +152,11 @@ final class ThreadLayoutTests: XCTestCase {
 
     @MainActor
     func testInitiallyCollapsedClosesOnlyTheRoot() {
-        let thread = ThreadContent(root: widget("root"), replies: [reply("p", [reply("a")])],
+        let thread = FlowThreadContent(root: widget("root"), replies: [reply("p", [reply("a")])],
                                    collapsible: true, initiallyCollapsed: true)
         let store = WidgetStateStore()
         XCTAssertEqual(visible(thread, in: store, thread: "t"), ["root"])
-        store.set(false, widgetID: "t", key: ThreadWidget.collapseKey(.root("root")))
+        store.set(false, widgetID: "t", key: FlowThreadWidget.collapseKey(.root("root")))
         XCTAssertEqual(visible(thread, in: store, thread: "t"), ["root", "root/p", "root/p/a"])
     }
 
@@ -161,37 +168,37 @@ final class ThreadLayoutTests: XCTestCase {
             actions: WidgetActions(all: ["tap": ActionData(type: "toast"), "long_press": ActionData(type: "toast")]),
             content: TitleBlockContent(title: TextData(text: "Root"))
         )
-        let shown = ThreadWidget.toggleWidget(root, isRoot: true)
+        let shown = FlowThreadWidget.toggleWidget(root, isRoot: true)
         XCTAssertNil(shown.actions.tap)
         XCTAssertNotNil(shown.actions.longPress)
-        XCTAssertEqual(shown.layout.padding?.right, 8 + ThreadWidget.toggleWidth)
-        XCTAssertTrue(ThreadWidget.togglesAsWhole(root, isRoot: true))
+        XCTAssertEqual(shown.layout.padding?.right, 8 + FlowThreadWidget.toggleWidth)
+        XCTAssertTrue(FlowThreadWidget.togglesAsWhole(root, isRoot: true))
 
         let tappableReply = widget("p", tap: true)
-        let shownReply = ThreadWidget.toggleWidget(tappableReply, isRoot: false)
+        let shownReply = FlowThreadWidget.toggleWidget(tappableReply, isRoot: false)
         XCTAssertNotNil(shownReply.actions.tap, "A reply keeps its actions")
-        XCTAssertFalse(ThreadWidget.togglesAsWhole(tappableReply, isRoot: false))
-        XCTAssertTrue(ThreadWidget.togglesAsWhole(widget("q"), isRoot: false))
+        XCTAssertFalse(FlowThreadWidget.togglesAsWhole(tappableReply, isRoot: false))
+        XCTAssertTrue(FlowThreadWidget.togglesAsWhole(widget("q"), isRoot: false))
     }
 
     @MainActor
     func testToggleStripFollowsTheScaledWidth() {
-        let shown = ThreadWidget.toggleWidget(widget("reply"), isRoot: false, stripWidth: 66)
+        let shown = FlowThreadWidget.toggleWidget(widget("reply"), isRoot: false, stripWidth: 66)
         XCTAssertEqual(shown.layout.padding?.right, 66, "the strip grows with the text size")
-        XCTAssertEqual(ThreadWidget.toggleWidth, 44)
-        XCTAssertEqual(ThreadWidget.chevronSize, 13)
+        XCTAssertEqual(FlowThreadWidget.toggleWidth, 44)
+        XCTAssertEqual(FlowThreadWidget.chevronSize, 13)
     }
 
     func testRowsOpenAndCloseWithoutTheSpringUnderReduceMotion() {
-        XCTAssertNil(ThreadWidget.animation(reduceMotion: true))
-        XCTAssertEqual(ThreadWidget.animation(reduceMotion: false), ThreadWidget.animation)
+        XCTAssertNil(FlowThreadWidget.animation(reduceMotion: true))
+        XCTAssertEqual(FlowThreadWidget.animation(reduceMotion: false), FlowThreadWidget.animation)
     }
 
     func testChevronPointsForwardWhenClosedAndDownWhenOpen() {
-        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: true, layoutDirection: .leftToRight), 0)
-        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: false, layoutDirection: .leftToRight), 90)
-        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: true, layoutDirection: .rightToLeft), 0)
-        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: false, layoutDirection: .rightToLeft), -90)
+        XCTAssertEqual(FlowThreadWidget.chevronAngle(collapsed: true, layoutDirection: .leftToRight), 0)
+        XCTAssertEqual(FlowThreadWidget.chevronAngle(collapsed: false, layoutDirection: .leftToRight), 90)
+        XCTAssertEqual(FlowThreadWidget.chevronAngle(collapsed: true, layoutDirection: .rightToLeft), 0)
+        XCTAssertEqual(FlowThreadWidget.chevronAngle(collapsed: false, layoutDirection: .rightToLeft), -90)
     }
 
     // MARK: - Geometry
@@ -201,7 +208,7 @@ final class ThreadLayoutTests: XCTestCase {
         _ leading: CGFloat,
         _ minY: CGFloat,
         _ height: CGFloat,
-        style: ThreadConnectorStyle = ThreadConnectorStyle(),
+        style: FlowThreadConnectorStyle = FlowThreadConnectorStyle(),
         more: Bool = false
     ) -> ThreadGeometry.Slot {
         ThreadGeometry.Slot(
@@ -219,7 +226,7 @@ final class ThreadLayoutTests: XCTestCase {
     }
 
     func testLineRunsFromBelowTheParentToTheLastElbow() {
-        let style = ThreadConnectorStyle(
+        let style = FlowThreadConnectorStyle(
             width: 2, indent: 36, lineOffset: 32, lineStart: 20, elbowEnd: 12, elbowRadius: 11
         )
         // A 64 point root, then three replies of different heights.
@@ -239,8 +246,8 @@ final class ThreadLayoutTests: XCTestCase {
     }
 
     func testEachLevelStepsInAndUsesItsOwnLineGeometry() {
-        let root = ThreadConnectorStyle(indent: 36, lineOffset: 32, lineStart: 20, elbowEnd: 12, elbowRadius: 11)
-        let platform = root.applying(ThreadConnectorOverride(indent: 30, lineOffset: 26, lineStart: 14))
+        let root = FlowThreadConnectorStyle(indent: 36, lineOffset: 32, lineStart: 20, elbowEnd: 12, elbowRadius: 11)
+        let platform = root.applying(FlowThreadConnectorOverride(indent: 30, lineOffset: 26, lineStart: 14))
         let slots = [
             0: slot(nil, 0, 0, 64, style: root), 1: slot(0, 36, 64, 48, style: platform),
             2: slot(1, 66, 112, 64, style: platform), 3: slot(1, 66, 176, 64, style: platform),
@@ -255,7 +262,7 @@ final class ThreadLayoutTests: XCTestCase {
 
     func testLineNeverStartsBelowTheFirstElbow() {
         // line_start reaches past the first child's anchor: the line starts there instead.
-        let style = ThreadConnectorStyle(lineStart: 60)
+        let style = FlowThreadConnectorStyle(lineStart: 60)
         let connector = ThreadGeometry.connectors(slots: [0: slot(nil, 0, 0, 40, style: style), 1: slot(0, 28, 40, 40)])
         XCTAssertEqual(connector.first?.top, 60)
         XCTAssertEqual(connector.first?.elbows.first?.y, 60)
@@ -267,7 +274,7 @@ final class ThreadLayoutTests: XCTestCase {
         // line starts at 20, so a child at 23 leaves 3 points of room.
         let cases: [[CGFloat]] = [[8, 100, 8], [20, 100, 8], [8, 23, 3], [0, 100, 0]]
         for testCase in cases {
-            let style = ThreadConnectorStyle(elbowRadius: Double(testCase[0]))
+            let style = FlowThreadConnectorStyle(elbowRadius: Double(testCase[0]))
             let slots = [0: slot(nil, 0, 0, 40, style: style), 1: slot(0, 28, testCase[1], 0)]
             let elbow = ThreadGeometry.connectors(slots: slots).first?.elbows.first
             XCTAssertEqual(elbow?.radius, testCase[2], "\(testCase)")
@@ -305,11 +312,16 @@ final class ThreadLayoutTests: XCTestCase {
             AnyWidget(id: id, type: "separator",
                       content: SeparatorContent(separator: SeparatorData(style: "space", thickness: 40)))
         }
-        let thread = ThreadWidget(
-            content: ThreadContent(
+        let thread = FlowThreadWidget(
+            content: FlowThreadContent(
                 root: space("root"),
-                replies: [ThreadReply(widget: space("reply"))],
-                connector: ThreadConnectorStyle(color: ColorData(hex: "#FF0000"), width: 4, indent: 40, lineOffset: 20)
+                replies: [FlowThreadReply(widget: space("reply"))],
+                connector: FlowThreadConnectorStyle(
+                    color: ColorData(hex: "#FF0000"),
+                    width: 4,
+                    indent: 40,
+                    lineOffset: 20
+                )
             ),
             context: .inert()
         )

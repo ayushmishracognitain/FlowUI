@@ -130,7 +130,7 @@ private struct WidgetWidthStepModifier: ViewModifier {
 /// shadow is not cut off. Without a shadow the view is returned untouched, so a
 /// layout without the key renders exactly as before.
 private struct WidgetShadowModifier: ViewModifier {
-    let shadow: ShadowData?
+    let shadow: FlowShadowData?
     @Environment(\.flowTheme) private var theme
 
     /// The colour when the backend sends none: black at 12 percent.

@@ -12,7 +12,7 @@ import Foundation
 ///
 /// `page_id` is optional at the decoding level so a malformed action never drops
 /// the widget carrying it. An action without a usable `page_id` does nothing.
-public struct SwitchPageAction: Decodable, Hashable, Sendable {
+public struct FlowSwitchPageAction: Decodable, Hashable, Sendable {
     /// The action `type` string, `"switch_page"`.
     public static let type = "switch_page"
 

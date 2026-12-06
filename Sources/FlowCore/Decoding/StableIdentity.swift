@@ -85,7 +85,7 @@ struct SectionIdentifierDeduplicator {
             counter += 1
             candidate = "\(id)#\(counter)"
         }
-        diagnostics?.recordNotice(DecodeNotice(
+        diagnostics?.recordNotice(FlowDecodeNotice(
             code: .duplicateSectionID,
             codingPath: path,
             message: "Duplicate section id '\(id)', renamed to '\(candidate)'. "

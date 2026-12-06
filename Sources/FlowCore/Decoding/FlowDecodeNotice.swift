@@ -5,7 +5,7 @@ import Foundation
 /// A notice never means content was lost. It reports a value that was ignored or
 /// adjusted, such as an optional layout key of the wrong type or a section id that
 /// had to be renamed, so the JSON can be fixed while the page keeps rendering.
-public struct DecodeNotice: Identifiable, Sendable {
+public struct FlowDecodeNotice: Identifiable, Sendable {
     /// What kind of adjustment the decoder made.
     ///
     /// Codes are a struct with static members so later versions can add codes
