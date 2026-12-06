@@ -86,7 +86,7 @@ import FlowUI
 // 1. Register widgets once at startup.
 let registry = WidgetRegistry()
 FlowWidgets.register(on: registry)          // the starter library
-registry.register(OrderCardWidget.self)     // your own widgets
+registry.register(ItineraryCardWidget.self)     // your own widgets
 
 // 2. Implement PageLoader with whatever networking you already have.
 struct APILoader: PageLoader {
@@ -120,7 +120,7 @@ and opaque `tracking`.
             "type": "image_text_card",
             "layout": { "margin": { "left": 16, "right": 16 }, "corner_radius": 12,
                         "background": { "hex": "#F8F8F8", "dark_hex": "#1C1C1E" } },
-            "data": { "title": "AirPods Pro 2" },
+            "data": { "title": "Walden" },
             "actions": { "tap": { "type": "open_bottom_sheet", "sheet": { "...": "..." } } }
           }
         ]
