@@ -37,7 +37,7 @@ debug console lists these records with the key path. A *diagnostic* is a dropped
 or renamed element. A *notice* is a value the client ignored or settled on its
 own. This file says "reported" for both.
 
-### Width classes (since 1.1)
+### Width classes (since 1.2)
 
 Layout on wider containers keys off three width classes, measured on the
 container the content really gets (the page column, one pane, or a sheet), never
@@ -54,7 +54,7 @@ one pane of a split page and a half width window are all compact. A fold never
 sends a request: one response is laid out on the client for whatever container it
 gets, live.
 
-### Page `layout` (since 1.1)
+### Page `layout` (since 1.2)
 
 ```jsonc
 {
@@ -123,7 +123,7 @@ visible.
 Unknown `arrangement` strings fall back to `vertical`, so you can introduce new
 arrangements without breaking old clients.
 
-### Grid columns that follow the width (since 1.1)
+### Grid columns that follow the width (since 1.2)
 
 ```jsonc
 "layout": { "arrangement": "grid", "columns": 2, "min_item_width": 160, "item_spacing": 12 }
@@ -189,7 +189,7 @@ Applied inside out: padding, background and gradient, corner clipping, border, m
 `hug` takes only what the content needs, and a fraction takes that share of the
 container. Fractions inside carousels are what produce peeking cards.
 
-#### `max_width` (since 1.1)
+#### `max_width` (since 1.2)
 
 ```jsonc
 "layout": { "width": "fill", "max_width": 480 }
@@ -200,7 +200,7 @@ that fills a phone does not stretch across a wide container. The cap applies to
 the content and its padding; the background and border follow the capped box,
 which the arrangement centers in the width it offers.
 
-#### `shadow` (since 1.1)
+#### `shadow` (since 1.2)
 
 ```jsonc
 "layout": {
@@ -243,7 +243,7 @@ Built in types:
 { "type": "toast", "message": "Saved", "duration": 2.5 }  // VoiceOver announces the message
 { "type": "dismiss" }
 { "type": "refresh_page" }
-{ "type": "switch_page", "page_id": "reading_unread" }  // since 1.1
+{ "type": "switch_page", "page_id": "reading_unread" }  // since 1.2
 { "type": "open_bottom_sheet", "sheet": { /* SheetModel, see below */ } }
 { "type": "api", /* any keys you need, echoed to your endpoint */ }
 ```
@@ -251,7 +251,7 @@ Built in types:
 Anything else (`deeplink` included) is handled by the host app, which registers
 its own handlers. Send whatever contract you agree on.
 
-### Switching a page in place (since 1.1)
+### Switching a page in place (since 1.2)
 
 **Use `switch_page` for filters, segments and tabs inside a page. Use a deeplink
 for a new screen.**
@@ -324,7 +324,7 @@ while the request was in flight is a new presentation and stays open.
 An action without a usable `page_id` (missing, empty or not a string) does
 nothing; debug builds may log it.
 
-A client older than 1.1 does nothing at all when a `switch_page` widget is
+A client older than 1.2 does nothing at all when a `switch_page` widget is
 tapped, because a client ignores action types it does not know. Send
 `switch_page` only to clients that list it in `action_types` of their client
 description (the `Flow-Action-Types` header when the host forwards
@@ -407,7 +407,7 @@ The `data` object for each widget in the FlowWidgets library:
 // accordion (items are full widgets, any registered type nests)
 { "header": TextData, "initially_expanded": false, "items": [ /* widgets */ ] }
 
-// thread (since 1.1; the root and every reply are full widgets)
+// thread (since 1.2; the root and every reply are full widgets)
 { "root": { /* widget */ }, "replies": [ ThreadReply ], "connector": ThreadConnector,
   "divider": SeparatorData, "collapsible": false, "initially_collapsed": false,
   "replies_padding": EdgeInsetsData,
@@ -554,7 +554,7 @@ Backend `font.size` values scale with the user's text size setting.
 5. A malformed element inside a payload array is dropped, not fatal. One bad
    button does not empty a `button_row`.
 
-## Rendering notes (since 1.1)
+## Rendering notes (since 1.2)
 
 - Pages and sheets measure the container they get and lay out against it. A host
   widget can read that container through `@Environment(\.flowLayoutContext)`: its
@@ -568,11 +568,11 @@ Backend `font.size` values scale with the user's text size setting.
   that lacks it a capped, centered column with `.flowMaxContentWidth(720)` on the
   page view. It is off unless set, and a page's own value wins.
 
-## Compatibility (since 1.1)
+## Compatibility (since 1.2)
 
-Every 1.1 key is optional and additive. A client older than 1.1 ignores all of
+Every 1.2 key is optional and additive. A client older than 1.2 ignores all of
 them and shows the base page: one column, sections in document order, grids at
-`columns`. A 1.1 client decodes the new keys leniently: a value of the wrong type
+`columns`. A 1.2 client decodes the new keys leniently: a value of the wrong type
 is ignored and recorded as a notice, so a new key can never make a page render
 less than it would without it. The keys that shipped in 1.0 keep their exact
 strictness.
@@ -594,7 +594,7 @@ What a 1.0 client does with newer JSON:
 | A wrong type in `nav`, `pagination` or `refresh` | The whole page fails |
 | An unknown mutation `kind` | That mutation is dropped and its siblings applied: a partial update |
 
-Authoring rules for pages that use the 1.1 keys:
+Authoring rules for pages that use the 1.2 keys:
 
 - The base must read well alone, in document order. That is what every older
   client shows.

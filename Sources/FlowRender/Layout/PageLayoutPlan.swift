@@ -5,7 +5,7 @@ import FlowCore
 ///
 /// The renderer reaches each decision through the same resolver functions this
 /// plan calls, so the plan is what tests compare against and what the debug
-/// overlay shows. A page that uses no 1.1 key always gets the same plan: one
+/// overlay shows. A page that uses no 1.2 key always gets the same plan: one
 /// column, no cap, grids at `columns` (2 when absent), and no widget cap.
 struct PageLayoutPlan: Equatable {
     /// The column count of one grid section.

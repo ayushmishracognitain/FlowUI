@@ -59,7 +59,7 @@ final class SentIdentifierTests: XCTestCase {
 
     func testClientInfoListsStaySortedAndUniqueHoweverTheyArrive() throws {
         let made = FlowClientInfo(
-            schemaVersion: "1.1",
+            schemaVersion: "1.2",
             widgetTypes: ["b", "a", "b"],
             actionTypes: ["toast", "api", "toast"]
         )

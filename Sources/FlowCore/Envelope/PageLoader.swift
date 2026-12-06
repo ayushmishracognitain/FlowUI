@@ -54,11 +54,11 @@ public struct FlowClientInfo: Sendable, Hashable, Codable {
         "toast"
     ]
 
-    /// The schema version this version of the framework understands, `"1.1"`.
+    /// The schema version this version of the framework understands, `"1.2"`.
     /// Requests announce it unless a host passes another.
-    public static let currentSchemaVersion = "1.1"
+    public static let currentSchemaVersion = "1.2"
 
-    /// The newest schema version the client understands, for example `"1.1"`.
+    /// The newest schema version the client understands, for example `"1.2"`.
     public var schemaVersion: String
     /// The widget `type` strings the client has registered, sorted and unique.
     ///

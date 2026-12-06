@@ -51,7 +51,7 @@ private let expectations: [String: Report] = [
     "Tests/FlowCoreTests/Fixtures/page_problem_widgets.json": Report(
         unknownTypes: ["test_text", "mystery_widget"], droppedElements: 1, lostWidgets: 1
     ),
-    // `thread` arrived in 1.1; a 1.0.0 client keeps its slot and renders nothing.
+    // `thread` arrived in 1.2; a 1.0.0 client keeps its slot and renders nothing.
     "Tests/Compat/Fixtures/reading_list.json": Report(unknownTypes: ["thread"]),
     "Tests/Compat/Fixtures/trip_planner.json": Report(unknownTypes: ["thread"])
 ]
