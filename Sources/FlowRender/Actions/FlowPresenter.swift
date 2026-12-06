@@ -1,4 +1,5 @@
 import SwiftUI
+import Accessibility
 import Observation
 import FlowCore
 
@@ -50,16 +51,28 @@ public final class FlowPresenter {
     @ObservationIgnored private(set) var sheetPresentation: Int?
     @ObservationIgnored private var presentationCount = 0
 
+    /// Speaks a toast's message to assistive technologies. Tests replace it to
+    /// record what would be announced.
+    @ObservationIgnored var announce: @MainActor (String) -> Void = FlowPresenter.postAnnouncement
+
     public init() {}
 
+    /// Shows a toast for its duration and announces its message to VoiceOver,
+    /// since a toast never takes focus and would otherwise go unheard.
     public func show(_ toast: ToastData) {
         self.toast = toast
+        announce(toast.message)
         Task { [weak self, id = toast.id] in
             try? await Task.sleep(for: .seconds(toast.duration))
             if self?.toast?.id == id {
                 self?.toast = nil
             }
         }
+    }
+
+    /// Posts a message as an accessibility announcement.
+    static func postAnnouncement(_ message: String) {
+        AccessibilityNotification.Announcement(message).post()
     }
 
     public func present(sheet: SheetModel) {

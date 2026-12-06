@@ -29,4 +29,24 @@ final class PresenterTests: XCTestCase {
         XCTAssertEqual(ToastPlacement.current(isSheetPresented: false, showsPanes: false), .page)
         XCTAssertEqual(ToastPlacement.current(isSheetPresented: false, showsPanes: true), .primaryPane)
     }
+
+    func testShowingAToastAnnouncesItsMessage() {
+        let presenter = FlowPresenter()
+        var spoken: [String] = []
+        presenter.announce = { spoken.append($0) }
+        presenter.show(ToastData(message: "Saved"))
+        XCTAssertEqual(spoken, ["Saved"])
+    }
+
+    func testToastSlidesOnlyWhileReduceMotionIsOff() {
+        XCTAssertTrue(ToastView.slides(reduceMotion: false))
+        XCTAssertFalse(ToastView.slides(reduceMotion: true))
+        XCTAssertEqual(ToastView.animation(reduceMotion: false), .spring(duration: 0.3), "the 1.0 animation")
+        XCTAssertNotEqual(ToastView.animation(reduceMotion: true), .spring(duration: 0.3))
+    }
+
+    func testSwitchIndicatorAppearsAtOnceWithReduceMotion() {
+        XCTAssertNil(SwitchIndicator.appearance(reduceMotion: true))
+        XCTAssertEqual(SwitchIndicator.appearance(reduceMotion: false), .easeIn(duration: 0.15))
+    }
 }

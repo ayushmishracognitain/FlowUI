@@ -74,7 +74,24 @@ enum FoldRegionReader {
     /// spaces, the one that covers more of the container wins, and the frame as it
     /// is wins a tie. Anything else means "no fold", which lays panes out by their
     /// fraction instead of around a misplaced gap.
+    ///
+    /// The platform reports the frame with x growing to the right, while panes are
+    /// placed from the leading edge. In a right to left layout the result is
+    /// therefore mirrored around the container's width, so `minX` is always
+    /// measured from the leading edge.
     static func normalized(
+        _ raw: FoldRegionFrame?,
+        containerSize: CGSize,
+        containerOriginInGlobal origin: CGPoint,
+        layoutDirection: LayoutDirection = .leftToRight
+    ) -> FoldRegion? {
+        let fold = physicalFold(raw, containerSize: containerSize, containerOriginInGlobal: origin)
+        guard let fold, layoutDirection == .rightToLeft else { return fold }
+        return FoldRegion(minX: containerSize.width - fold.maxX, maxX: containerSize.width - fold.minX)
+    }
+
+    /// The fold in the container's coordinates with x growing to the right.
+    private static func physicalFold(
         _ raw: FoldRegionFrame?,
         containerSize: CGSize,
         containerOriginInGlobal origin: CGPoint

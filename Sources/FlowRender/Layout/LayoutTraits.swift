@@ -6,7 +6,7 @@ import FlowCore
 struct ContainerMetrics: Equatable, Sendable {
     /// The size of the container in points, keyboard excluded.
     var size: CGSize
-    /// The fold dividing the container, in its own coordinates, or `nil` for none.
+    /// The fold dividing the container, measured from its leading edge, or `nil` for none.
     var fold: FoldRegion?
 
     /// The value before the first measurement.
@@ -18,14 +18,16 @@ struct ContainerMetrics: Equatable, Sendable {
         size.width.isFinite && size.height.isFinite && size.width > 0 && size.height > 0
     }
 
-    /// Reads the metrics of the view a geometry proxy describes.
-    static func read(from proxy: GeometryProxy, readsFold: Bool) -> ContainerMetrics {
+    /// Reads the metrics of the view a geometry proxy describes, with the fold
+    /// measured from the leading edge of `layoutDirection`.
+    static func read(from proxy: GeometryProxy, readsFold: Bool, layoutDirection: LayoutDirection) -> ContainerMetrics {
         let size = proxy.size
         guard readsFold else { return ContainerMetrics(size: size, fold: nil) }
         let fold = FoldRegionReader.normalized(
             FoldRegionReader.activeDivision(in: proxy),
             containerSize: size,
-            containerOriginInGlobal: proxy.frame(in: .global).origin
+            containerOriginInGlobal: proxy.frame(in: .global).origin,
+            layoutDirection: layoutDirection
         )
         return ContainerMetrics(size: size, fold: fold)
     }

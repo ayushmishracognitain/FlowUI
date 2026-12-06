@@ -41,6 +41,7 @@ public struct FlowPageView<LoadingView: View>: View {
     @Environment(\.flowHostMaxContentWidth) private var hostMaxContentWidth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.flowNavigationPlacement) private var navigationPlacement
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates a page with a custom loading view. Pass a preconfigured dispatcher
     /// to add host handlers (deeplinks, custom action types); omitting it uses the
@@ -93,7 +94,7 @@ public struct FlowPageView<LoadingView: View>: View {
                         ToastView(toast: toast)
                     }
                 }
-                .animation(.spring(duration: 0.3), value: presenter.toast?.id)
+                .animation(ToastView.animation(reduceMotion: reduceMotion), value: presenter.toast?.id)
         }
         .overlay(alignment: .bottom) {
             // A page showing two panes centres the toast over its primary pane instead.
@@ -101,7 +102,7 @@ public struct FlowPageView<LoadingView: View>: View {
                 ToastView(toast: toast)
             }
         }
-        .animation(.spring(duration: 0.3), value: presenter.toast?.id)
+        .animation(ToastView.animation(reduceMotion: reduceMotion), value: presenter.toast?.id)
         .task {
             if case .loading = store.state, store.page == nil {
                 await store.loadInitial()
@@ -357,7 +358,14 @@ struct SwitchIndicator: View {
         )
     }
 
+    /// How the indicator appears once its delay is over: a short fade, or at once
+    /// with Reduce Motion on.
+    static func appearance(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeIn(duration: 0.15)
+    }
+
     @State private var isVisible = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ProgressView()
@@ -370,7 +378,7 @@ struct SwitchIndicator: View {
             .accessibilityLabel(Self.label)
             .task {
                 try? await Task.sleep(for: .milliseconds(300))
-                withAnimation(.easeIn(duration: 0.15)) { isVisible = true }
+                withAnimation(Self.appearance(reduceMotion: reduceMotion)) { isVisible = true }
             }
     }
 }

@@ -1,8 +1,12 @@
 import SwiftUI
 
 /// The default toast: a floating capsule near the bottom of the screen.
+///
+/// It slides up from the bottom edge as it fades in. With Reduce Motion on it
+/// only fades.
 struct ToastView: View {
     let toast: ToastData
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Text(toast.message)
@@ -12,7 +16,24 @@ struct ToastView: View {
             .padding(.horizontal, 18)
             .background(.black.opacity(0.85), in: Capsule())
             .padding(.bottom, 24)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(Self.transition(reduceMotion: reduceMotion))
+    }
+
+    /// Whether the toast moves as it comes and goes: only while Reduce Motion is off.
+    static func slides(reduceMotion: Bool) -> Bool {
+        !reduceMotion
+    }
+
+    /// How the toast comes and goes: a slide from the bottom edge with a fade, or
+    /// a fade alone with Reduce Motion on.
+    static func transition(reduceMotion: Bool) -> AnyTransition {
+        slides(reduceMotion: reduceMotion) ? .move(edge: .bottom).combined(with: .opacity) : .opacity
+    }
+
+    /// The animation of a toast coming and going. The spring is what the slide
+    /// has always used; the fade alone takes a short ease instead.
+    static func animation(reduceMotion: Bool) -> Animation {
+        slides(reduceMotion: reduceMotion) ? .spring(duration: 0.3) : .easeInOut(duration: 0.2)
     }
 }
 

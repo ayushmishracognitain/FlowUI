@@ -108,13 +108,15 @@ struct LayoutProbe: View {
     let observer: FlowLayoutObserver
     /// Whether to read the fold. Sheets do not, because they never show panes.
     var readsFold = true
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let readsFold = readsFold
+        let layoutDirection = layoutDirection
         Color.clear
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .onGeometryChange(for: ContainerMetrics.self) { proxy in
-                ContainerMetrics.read(from: proxy, readsFold: readsFold)
+                ContainerMetrics.read(from: proxy, readsFold: readsFold, layoutDirection: layoutDirection)
             } action: { reading in
                 observer.record(reading)
             }

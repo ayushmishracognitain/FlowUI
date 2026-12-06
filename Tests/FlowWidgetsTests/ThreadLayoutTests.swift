@@ -7,6 +7,7 @@ import FlowRender
 /// Row order, row identity, open and close state, and line geometry of the
 /// `thread` widget, as pure functions over numbers, plus one render that checks
 /// right to left mirroring.
+@MainActor
 final class ThreadLayoutTests: XCTestCase {
 
     // MARK: - Rows
@@ -174,6 +175,18 @@ final class ThreadLayoutTests: XCTestCase {
     }
 
     @MainActor
+    func testToggleStripFollowsTheScaledWidth() {
+        let shown = ThreadWidget.toggleWidget(widget("reply"), isRoot: false, stripWidth: 66)
+        XCTAssertEqual(shown.layout.padding?.right, 66, "the strip grows with the text size")
+        XCTAssertEqual(ThreadWidget.toggleWidth, 44)
+        XCTAssertEqual(ThreadWidget.chevronSize, 13)
+    }
+
+    func testRowsOpenAndCloseWithoutTheSpringUnderReduceMotion() {
+        XCTAssertNil(ThreadWidget.animation(reduceMotion: true))
+        XCTAssertEqual(ThreadWidget.animation(reduceMotion: false), ThreadWidget.animation)
+    }
+
     func testChevronPointsForwardWhenClosedAndDownWhenOpen() {
         XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: true, layoutDirection: .leftToRight), 0)
         XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: false, layoutDirection: .leftToRight), 90)
