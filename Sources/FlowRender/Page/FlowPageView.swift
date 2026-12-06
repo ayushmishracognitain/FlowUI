@@ -65,7 +65,11 @@ public struct FlowPageView<LoadingView: View>: View {
             }
             content
         }
-        .modifier(SystemToolbarModifier(nav: systemToolbarNav, relay: relay))
+        .modifier(SystemToolbarModifier(
+            isEnabled: navigationPlacement.usesSystemToolbar,
+            nav: store.page?.nav,
+            relay: relay
+        ))
         .background(theme.defaults.pageBackground)
         .background { LayoutProbe(observer: layout) }
         .modifier(LayoutContextInjector(observer: layout))
@@ -120,12 +124,6 @@ public struct FlowPageView<LoadingView: View>: View {
                 )
             )
         }
-    }
-
-    /// The nav handed to the host's navigation container: the page's nav under
-    /// `.systemToolbar`, `nil` under `.page`, where `FlowNavBar` draws it instead.
-    private var systemToolbarNav: NavModel? {
-        navigationPlacement.usesSystemToolbar ? store.page?.nav : nil
     }
 
     /// What the split rule needs from the page on screen. A page without
