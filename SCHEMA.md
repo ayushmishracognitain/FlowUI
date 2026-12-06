@@ -310,7 +310,9 @@ The `data` object for each widget in the FlowWidgets library:
 
 // thread (since 1.1; the root and every reply are full widgets)
 { "root": { /* widget */ }, "replies": [ ThreadReply ], "connector": ThreadConnector,
-  "divider": SeparatorData, "collapse_after": 3, "more_title": "Show {count} more",
+  "divider": SeparatorData, "collapsible": false, "initially_collapsed": false,
+  "replies_padding": EdgeInsetsData,
+  "chevron_color": ColorData, "collapse_after": 3, "more_title": "Show {count} more",
   "level_hint": "Reply, level {level}" }
 ```
 
@@ -334,12 +336,13 @@ in address, or a comment with replies to replies.
     "root": { "type": "title_block", "id": "q", "data": { "title": "Is Walden a memoir?" } },
     "replies": [
       { "widget": { "type": "title_block", "id": "r1", "data": { "title": "More of an argument" } },
+        "connector": { "line_offset": 16 },     // optional: geometry of the lines under this reply
         "replies": [ { "widget": { "type": "title_block", "id": "r1a", "data": { "title": "Both" } } } ] }
     ],
     "connector": {
       "color": { "hex": "#D1D1D6", "dark_hex": "#48484D" },
       "width": 2,            // stroke, default 1
-      "indent": 36,          // each level starts this much further in than its parent, default 28
+      "indent": 36,          // a parent's replies start this much further in, default 28
       "line_offset": 20,     // x of a parent's line from the parent's leading edge, default 20
       "line_start": 20,      // the line starts this far below the parent's anchor, default 0
       "elbow_end": 0,        // an elbow stops this far inside the child, default 0
@@ -348,6 +351,10 @@ in address, or a comment with replies to replies.
       "anchor_offset": 0     // moves each anchor down, default 0
     },
     "divider": { "thickness": 0.5, "insets": { "left": 56 } },
+    "collapsible": true,
+    "initially_collapsed": false,
+    "replies_padding": { "bottom": 8 }, // space around the replies that closes with them
+    "chevron_color": { "hex": "#6E6E73", "dark_hex": "#98989D" },
     "collapse_after": 3,
     "more_title": "Show {count} more replies",
     "level_hint": "Reply, level {level}"
@@ -355,28 +362,51 @@ in address, or a comment with replies to replies.
 }
 ```
 
-- `root` is required; a thread without it is malformed and contained like any
-  other malformed widget. Every other key is optional.
-- A reply is `{ "widget": { /* widget */ }, "replies": [ ] }`. Reply lists are
-  lossy: a reply that fails to decode is dropped and its siblings stay. Replies go
-  four levels deep below the root; deeper ones are dropped and reported as a
-  `droppedElement` diagnostic.
-- `connector` keys fall back to their defaults one by one: a negative length, a
-  value of the wrong type or an unknown `row_anchor` changes nothing else.
-- The line of a parent runs from `line_start` below its anchor to the elbow of its
-  last visible reply, never past it. Lines are measured from the rows after layout,
-  so they follow any row height and text size, and they mirror in right to left
-  layouts.
+- `root` is required and must be a widget the client renders. A thread without a
+  root, or whose root is unknown or malformed, is malformed itself and contained
+  like any other malformed widget. Every other key is optional and decoded
+  leniently: a missing key or a value of the wrong shape takes its default.
+- A reply is `{ "widget": { /* widget */ }, "replies": [ ], "connector": { } }`.
+  Reply lists are lossy: a reply that fails to decode is dropped and its siblings
+  stay. Replies go four levels deep below the root, counting the replies of a
+  thread nested as a reply from the level it sits at; deeper ones are dropped and
+  reported as a `droppedElement` diagnostic.
+- `connector` keys fall back to their defaults one by one. A reply's own
+  `connector` may set `indent`, `line_offset`, `line_start`, `elbow_end` and
+  `elbow_radius` for the lines that hang from it (its replies inherit them), for a
+  level whose avatar differs in size. Colour, width and the anchor stay the thread's.
+- The line of a parent runs from `line_start` below its anchor (never below its
+  first reply's elbow) to the elbow of its last visible reply, never past it.
+  Lines are measured from the rows after layout, so they follow any row height and
+  text size, and they mirror in right to left layouts.
+- `collapsible` makes every row with replies open and close them like an
+  `accordion`, with a chevron at its trailing edge (in a 44 point strip the thread
+  adds to the row's trailing padding) that points forward when closed and down
+  when open. The root is the toggle as a whole and its own `tap` action is
+  ignored, so a root that draws its own chevron should turn it off. A reply keeps
+  its own actions: without a `tap` it toggles as a whole, with one only its chevron
+  toggles. A closed row has no line under it. `initially_collapsed` closes the root
+  at first; replies with replies start open. `replies_padding` (`top` and
+  `bottom`) is space above and below the root's replies that closes with them, so
+  a closed card ends at its root.
+- `collapse_after` shows that many replies under each row and a row that reveals
+  the rest; VoiceOver moves to the first revealed reply.
+- What is open, closed or revealed is kept in the page's widget state under the
+  thread's `id` and each row's path of widget ids, so send a stable `id`; a pull
+  to refresh clears it like all widget state.
+- Reply ids are not visited by the page's id pass, so they are not renamed or
+  reported when they repeat. Rows inside one thread are told apart by their path,
+  but replies share the page's widget state store with every other widget, so
+  give replies ids that are unique in the page. `replace_widget` and
+  `remove_widget` cannot reach a reply: target the thread itself and send it
+  whole.
 - Spacing lives at four levels. The section's `insets` and `item_spacing` place the
   thread among its siblings. The thread's envelope `layout` is its card (margin,
-  padding, background, corners, border, `max_width`). `data.connector` is the
-  geometry only a thread has. Each row's own envelope `layout` is that row's
+  padding, background, corners, border, shadow, `max_width`). `data.connector` is
+  the geometry only a thread has. Each row's own envelope `layout` is that row's
   padding and background.
-- `collapse_after` shows that many replies per level and a row that reveals the
-  rest. What was revealed is kept in the page's widget state under the thread's
-  `id`, so send a stable `id`; a pull to refresh clears it like all widget state.
-- Each reply carries `level_hint` as its VoiceOver hint (`{level}` is 1 for a
-  direct reply). The lines are decorative and hidden from VoiceOver.
+- VoiceOver reads each reply inside a container named by `level_hint` (`{level}` is
+  1 for a direct reply). The lines are decorative and hidden from VoiceOver.
 - A client older than `thread` renders nothing for it. Send it only to clients
   that list `thread` in their `widget_types`.
 

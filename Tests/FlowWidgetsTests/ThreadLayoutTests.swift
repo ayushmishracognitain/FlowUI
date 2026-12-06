@@ -4,187 +4,280 @@ import FlowCore
 import FlowRender
 @testable import FlowWidgets
 
-/// Row order, collapse state and line geometry of the `thread` widget, as pure
-/// functions over numbers, plus one render that checks right to left mirroring.
+/// Row order, row identity, open and close state, and line geometry of the
+/// `thread` widget, as pure functions over numbers, plus one render that checks
+/// right to left mirroring.
 final class ThreadLayoutTests: XCTestCase {
 
     // MARK: - Rows
 
-    private func reply(_ id: String, _ replies: [ThreadReply] = []) -> ThreadReply {
-        ThreadReply(widget: widget(id), replies: replies)
+    private func reply(_ id: String, _ replies: [ThreadReply] = [], tap: Bool = false) -> ThreadReply {
+        ThreadReply(widget: widget(id, tap: tap), replies: replies)
     }
 
-    private func widget(_ id: String) -> AnyWidget {
-        AnyWidget(id: id, type: "title_block", content: TitleBlockContent(title: TextData(text: id)))
-    }
-
-    private func rows(
-        _ replies: [ThreadReply],
-        collapseAfter: Int? = nil,
-        isExpanded: (String) -> Bool = { _ in false },
-        isShown: (AnyWidget) -> Bool = { _ in true }
-    ) -> [ThreadRow] {
-        ThreadRows.rows(
-            root: widget("root"),
-            replies: replies,
-            collapseAfter: collapseAfter,
-            isExpanded: isExpanded,
-            isShown: isShown
+    private func widget(_ id: String, tap: Bool = false) -> AnyWidget {
+        AnyWidget(
+            id: id,
+            type: "title_block",
+            actions: tap ? WidgetActions(all: ["tap": ActionData(type: "toast")]) : .none,
+            content: TitleBlockContent(title: TextData(text: id))
         )
     }
 
-    /// `id@depth<parent`, or `more(parent id,hidden)@depth<parent`.
+    private func rows(_ replies: [ThreadReply], style: ThreadConnectorStyle = ThreadConnectorStyle(),
+                      rules: ThreadRows.Rules = ThreadRows.Rules()) -> [ThreadRow] {
+        ThreadRows.rows(root: widget("root"), replies: replies, style: style, rules: rules)
+    }
+
+    /// `key@depth<parent`, with `+hidden` for a "more" row.
     private func summary(_ rows: [ThreadRow]) -> [String] {
         rows.map { row in
             let place = "@\(row.depth)<\(row.parent.map(String.init) ?? "-")"
             switch row.kind {
-            case .widget(let widget): return widget.id + place
-            case let .more(parentID, hidden): return "more(\(parentID),\(hidden))" + place
+            case .widget: return row.id.key + place
+            case let .more(hidden, _): return row.id.key + "+\(hidden)" + place
             }
         }
     }
 
-    func testRowsFollowReadingOrderWithDepthAndParent() {
+    func testRowsFollowReadingOrderWithDepthParentAndLeading() {
         let result = rows([reply("a", [reply("a1", [reply("a1x")]), reply("a2")]), reply("b")])
-        XCTAssertEqual(summary(result), ["root@0<-", "a@1<0", "a1@2<1", "a1x@3<2", "a2@2<1", "b@1<0"])
-        XCTAssertEqual(Set(result.map(\.id)).count, result.count, "Row ids are unique")
+        XCTAssertEqual(summary(result), [
+            "root@0<-", "root/a@1<0", "root/a/a1@2<1", "root/a/a1/a1x@3<2", "root/a/a2@2<1", "root/b@1<0"
+        ])
+        XCTAssertEqual(result.map(\.leading), [0, 28, 56, 84, 56, 28])
     }
 
-    func testCollapseShowsTheFirstRepliesPerLevelAndAMoreRow() {
+    func testReplyGeometryAppliesToItsOwnReplies() {
+        let platform = ThreadReply(
+            widget: widget("p"), replies: [reply("acc")], connector: ThreadConnectorOverride(indent: 30, lineOffset: 26)
+        )
+        let result = rows([platform], style: ThreadConnectorStyle(indent: 36, lineOffset: 32))
+        XCTAssertEqual(result.map(\.leading), [0, 36, 66])
+        XCTAssertEqual(result.map(\.lineStyle.lineOffset), [32, 26, 26])
+    }
+
+    func testRowIdentityFollowsIdsNotPositions() {
+        let before = rows([reply("a", [reply("a1")]), reply("b")])
+        let after = rows([reply("new"), reply("a", [reply("a1")]), reply("b")])
+        let idsBefore = Set(before.map(\.id))
+        XCTAssertTrue(idsBefore.isSubset(of: Set(after.map(\.id))), "An inserted reply leaves the others' ids alone")
+
+        let repeated = rows([reply("a"), reply("a"), reply("x/y"), reply("x%2Fy")])
+        XCTAssertEqual(repeated.map(\.id.key), ["root", "root/a", "root/a#1", "root/x%2Fy", "root/x%252Fy"])
+        XCTAssertEqual(Set(repeated.map(\.id)).count, repeated.count)
+    }
+
+    func testCollapseAfterShowsTheFirstRepliesAndAMoreRow() {
         let replies = [reply("a", [reply("a1"), reply("a2"), reply("a3")]), reply("b"), reply("c"), reply("d")]
-        XCTAssertEqual(summary(rows(replies, collapseAfter: 2)), [
-            "root@0<-", "a@1<0", "a1@2<1", "a2@2<1", "more(a,1)@2<1", "b@1<0", "more(root,2)@1<0"
+        let limited = rows(replies, rules: ThreadRows.Rules(collapseAfter: 2))
+        XCTAssertEqual(summary(limited), [
+            "root@0<-", "root/a@1<0", "root/a/a1@2<1", "root/a/a2@2<1", "root/a#more+1@2<1", "root/b@1<0",
+            "root#more+2@1<0"
         ])
-        let rootRevealed = rows(replies, collapseAfter: 2, isExpanded: { $0 == "root" })
-        XCTAssertEqual(summary(rootRevealed).suffix(3), ["b@1<0", "c@1<0", "d@1<0"])
+        guard case let .more(_, firstHidden) = limited[6].kind else { return XCTFail("Expected a more row") }
+        XCTAssertEqual(firstHidden.key, "root/c", "Revealing moves VoiceOver to the first reply that was held back")
     }
 
     func testHiddenReplyTakesItsRepliesWithIt() {
-        let result = rows([reply("gone", [reply("child")]), reply("b")], isShown: { $0.id != "gone" })
-        XCTAssertEqual(summary(result), ["root@0<-", "b@1<0"])
-        XCTAssertTrue(rows([], isShown: { _ in false }).isEmpty, "No root, no thread")
+        let rules = ThreadRows.Rules(isShown: { $0.id != "gone" })
+        let result = rows([reply("gone", [reply("child")]), reply("b")], rules: rules)
+        XCTAssertEqual(summary(result), ["root@0<-", "root/b@1<0"])
+        XCTAssertTrue(rows([], rules: ThreadRows.Rules(isShown: { _ in false })).isEmpty, "No root, no thread")
+    }
+
+    // MARK: - State
+
+    private func content(
+        _ replies: [ThreadReply],
+        collapsible: Bool = true,
+        collapseAfter: Int? = nil
+    ) -> ThreadContent {
+        ThreadContent(root: widget("root"), replies: replies, collapsible: collapsible, collapseAfter: collapseAfter)
     }
 
     @MainActor
-    func testCollapseStateLivesUnderTheThreadsWidgetID() {
+    private func visible(_ content: ThreadContent, in store: WidgetStateStore, thread: String) -> [String] {
+        let rules = ThreadWidget.rules(for: content, state: store, widgetID: thread, policy: .skip)
+        return ThreadRows.rows(root: content.root, replies: content.replies, style: content.connector, rules: rules)
+            .map(\.id.key)
+    }
+
+    @MainActor
+    func testRevealIsKeyedByThreadIDAndPath() {
+        // Two parents share the id "p"; revealing one leaves the other held back.
+        let children = [reply("x"), reply("y"), reply("z")]
+        let thread = content([reply("p", children), reply("p", children)], collapsible: false, collapseAfter: 2)
         let store = WidgetStateStore()
-        let replies = [reply("a"), reply("b"), reply("c")]
-        func visible(in threadID: String) -> Int {
-            rows(replies, collapseAfter: 1, isExpanded: {
-                store.value(widgetID: threadID, key: ThreadWidget.expandedKey($0)) ?? false
-            }).count
-        }
-        XCTAssertEqual(visible(in: "thread_1"), 3)
-        store.set(true, widgetID: "thread_1", key: ThreadWidget.expandedKey("root"))
-        XCTAssertEqual(visible(in: "thread_1"), 4, "Revealed replies stay revealed for this thread")
-        XCTAssertEqual(visible(in: "thread_2"), 3, "Another thread keeps its own state")
+        let first = visible(thread, in: store, thread: "t1")
+        XCTAssertEqual(first, [
+            "root", "root/p", "root/p/x", "root/p/y", "root/p#more",
+            "root/p#1", "root/p#1/x", "root/p#1/y", "root/p#1#more"
+        ])
+        let parent = ThreadRowID.root("root").child("p", occurrence: 0)
+        store.set(true, widgetID: "t1", key: ThreadWidget.revealKey(parentOf: parent.more))
+        XCTAssertEqual(visible(thread, in: store, thread: "t1"), [
+            "root", "root/p", "root/p/x", "root/p/y", "root/p/z",
+            "root/p#1", "root/p#1/x", "root/p#1/y", "root/p#1#more"
+        ])
+        XCTAssertEqual(visible(thread, in: store, thread: "t2"), first, "Another thread keeps its own state")
+    }
+
+    @MainActor
+    func testClosingIsKeyedByThreadIDAndPathAndShowsNoRepliesAndNoLine() {
+        let thread = content([reply("p", [reply("a1"), reply("a2")]), reply("q", [reply("b1")])])
+        let store = WidgetStateStore()
+        XCTAssertEqual(visible(thread, in: store, thread: "t1").count, 6, "Collapsible threads start open")
+
+        let platform = ThreadRowID.root("root").child("p", occurrence: 0)
+        store.set(true, widgetID: "t1", key: ThreadWidget.collapseKey(platform))
+        XCTAssertEqual(visible(thread, in: store, thread: "t1"), ["root", "root/p", "root/q", "root/q/b1"])
+
+        store.set(true, widgetID: "t1", key: ThreadWidget.collapseKey(.root("root")))
+        XCTAssertEqual(visible(thread, in: store, thread: "t1"), ["root"])
+        XCTAssertEqual(visible(thread, in: store, thread: "t2").count, 6)
+
+        // A closed root has no rows under it, so it has no line: not even a stub under its icon.
+        let slots = [0: slot(nil, 0, 0, 64)]
+        XCTAssertTrue(ThreadGeometry.connectors(slots: slots).isEmpty)
+    }
+
+    @MainActor
+    func testInitiallyCollapsedClosesOnlyTheRoot() {
+        let thread = ThreadContent(root: widget("root"), replies: [reply("p", [reply("a")])],
+                                   collapsible: true, initiallyCollapsed: true)
+        let store = WidgetStateStore()
+        XCTAssertEqual(visible(thread, in: store, thread: "t"), ["root"])
+        store.set(false, widgetID: "t", key: ThreadWidget.collapseKey(.root("root")))
+        XCTAssertEqual(visible(thread, in: store, thread: "t"), ["root", "root/p", "root/p/a"])
+    }
+
+    @MainActor
+    func testTheRootIsTheToggleAndItsTapActionIsIgnored() {
+        let root = AnyWidget(
+            id: "root", type: "title_block",
+            layout: WidgetLayout(padding: EdgeInsetsData(right: 8)),
+            actions: WidgetActions(all: ["tap": ActionData(type: "toast"), "long_press": ActionData(type: "toast")]),
+            content: TitleBlockContent(title: TextData(text: "Root"))
+        )
+        let shown = ThreadWidget.toggleWidget(root, isRoot: true)
+        XCTAssertNil(shown.actions.tap)
+        XCTAssertNotNil(shown.actions.longPress)
+        XCTAssertEqual(shown.layout.padding?.right, 8 + ThreadWidget.toggleWidth)
+        XCTAssertTrue(ThreadWidget.togglesAsWhole(root, isRoot: true))
+
+        let tappableReply = widget("p", tap: true)
+        let shownReply = ThreadWidget.toggleWidget(tappableReply, isRoot: false)
+        XCTAssertNotNil(shownReply.actions.tap, "A reply keeps its actions")
+        XCTAssertFalse(ThreadWidget.togglesAsWhole(tappableReply, isRoot: false))
+        XCTAssertTrue(ThreadWidget.togglesAsWhole(widget("q"), isRoot: false))
+    }
+
+    @MainActor
+    func testChevronPointsForwardWhenClosedAndDownWhenOpen() {
+        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: true, layoutDirection: .leftToRight), 0)
+        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: false, layoutDirection: .leftToRight), 90)
+        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: true, layoutDirection: .rightToLeft), 0)
+        XCTAssertEqual(ThreadWidget.chevronAngle(collapsed: false, layoutDirection: .rightToLeft), -90)
     }
 
     // MARK: - Geometry
 
     private func slot(
-        _ depth: Int,
         _ parent: Int?,
+        _ leading: CGFloat,
         _ minY: CGFloat,
         _ height: CGFloat,
+        style: ThreadConnectorStyle = ThreadConnectorStyle(),
         more: Bool = false
     ) -> ThreadGeometry.Slot {
-        ThreadGeometry.Slot(depth: depth, parent: parent, isMore: more, minY: minY, height: height)
-    }
-
-    private struct AnchorCase {
-        let anchor: ThreadRowAnchor
-        let offset: CGFloat
-        let expected: CGFloat
+        ThreadGeometry.Slot(
+            parent: parent, leading: leading, minY: minY, height: height,
+            anchor: more ? .center : style.rowAnchor,
+            anchorOffset: more ? 0 : CGFloat(style.anchorOffset),
+            lineStyle: style
+        )
     }
 
     func testAnchorY() {
-        let cases = [
-            AnchorCase(anchor: .center, offset: 0, expected: 132),
-            AnchorCase(anchor: .center, offset: 4, expected: 136),
-            AnchorCase(anchor: .top, offset: 0, expected: 100),
-            AnchorCase(anchor: .top, offset: 24, expected: 124)
-        ]
-        for testCase in cases {
-            XCTAssertEqual(
-                ThreadGeometry.anchorY(minY: 100, height: 64, anchor: testCase.anchor, offset: testCase.offset),
-                testCase.expected,
-                "\(testCase.anchor.rawValue) + \(testCase.offset)"
-            )
-        }
+        XCTAssertEqual(ThreadGeometry.anchorY(minY: 100, height: 64, anchor: .center, offset: 0), 132)
+        XCTAssertEqual(ThreadGeometry.anchorY(minY: 100, height: 64, anchor: .center, offset: 4), 136)
+        XCTAssertEqual(ThreadGeometry.anchorY(minY: 100, height: 64, anchor: .top, offset: 24), 124)
     }
 
     func testLineRunsFromBelowTheParentToTheLastElbow() {
         let style = ThreadConnectorStyle(
-            width: 2, indent: 36, lineOffset: 36, lineStart: 20, elbowEnd: 16, elbowRadius: 11
+            width: 2, indent: 36, lineOffset: 32, lineStart: 20, elbowEnd: 12, elbowRadius: 11
         )
         // A 64 point root, then three replies of different heights.
-        let slots = [0: slot(0, nil, 0, 64), 1: slot(1, 0, 64, 62), 2: slot(1, 0, 126, 90), 3: slot(1, 0, 216, 62)]
-        let connectors = ThreadGeometry.connectors(slots: slots, style: style)
+        let slots = [
+            0: slot(nil, 0, 0, 64, style: style), 1: slot(0, 36, 64, 48, style: style),
+            2: slot(0, 36, 112, 90, style: style), 3: slot(0, 36, 202, 48, style: style)
+        ]
+        let connectors = ThreadGeometry.connectors(slots: slots)
         XCTAssertEqual(connectors, [
-            ThreadGeometry.Connector(x: 36, top: 52, elbows: [
-                .init(y: 95, endX: 52, radius: 11),
-                .init(y: 171, endX: 52, radius: 11),
-                .init(y: 247, endX: 52, radius: 11)
+            ThreadGeometry.Connector(x: 32, top: 52, elbows: [
+                .init(child: 1, y: 88, endX: 48, radius: 11),
+                .init(child: 2, y: 157, endX: 48, radius: 11),
+                .init(child: 3, y: 226, endX: 48, radius: 11)
             ])
         ])
-        XCTAssertEqual(connectors.first?.bottom, 247, "The line stops at the last child's elbow")
+        XCTAssertEqual(connectors.first?.bottom, 226, "The line stops at the last child's elbow")
     }
 
-    func testEachLevelStepsInByTheIndent() {
-        let style = ThreadConnectorStyle(
-            indent: 44, lineOffset: 16, lineStart: 18, elbowRadius: 10, rowAnchor: .top, anchorOffset: 24
-        )
+    func testEachLevelStepsInAndUsesItsOwnLineGeometry() {
+        let root = ThreadConnectorStyle(indent: 36, lineOffset: 32, lineStart: 20, elbowEnd: 12, elbowRadius: 11)
+        let platform = root.applying(ThreadConnectorOverride(indent: 30, lineOffset: 26, lineStart: 14))
         let slots = [
-            0: slot(0, nil, 0, 80), 1: slot(1, 0, 80, 60), 2: slot(2, 1, 140, 60), 3: slot(3, 2, 200, 60),
-            4: slot(1, 0, 260, 44, more: true)
+            0: slot(nil, 0, 0, 64, style: root), 1: slot(0, 36, 64, 48, style: platform),
+            2: slot(1, 66, 112, 64, style: platform), 3: slot(1, 66, 176, 64, style: platform),
+            4: slot(0, 36, 240, 44, style: platform, more: true)
         ]
-        let connectors = ThreadGeometry.connectors(slots: slots, style: style)
-        XCTAssertEqual(connectors.map(\.x), [16, 60, 104])
-        XCTAssertEqual(connectors.map(\.top), [42, 122, 182])
-        XCTAssertEqual(connectors[0].elbows.map(\.y), [104, 282], "A more row anchors at its centre")
-        XCTAssertEqual(connectors[0].elbows.map(\.endX), [44, 44])
-        XCTAssertEqual(connectors[1].elbows, [.init(y: 164, endX: 88, radius: 10)])
-        XCTAssertEqual(connectors[2].elbows, [.init(y: 224, endX: 132, radius: 10)])
+        let connectors = ThreadGeometry.connectors(slots: slots)
+        XCTAssertEqual(connectors.map(\.x), [32, 62])
+        XCTAssertEqual(connectors.map(\.top), [52, 102])
+        XCTAssertEqual(connectors[0].elbows.map(\.y), [88, 262], "A more row anchors at its centre")
+        XCTAssertEqual(connectors[1].elbows.map(\.endX), [78, 78])
     }
 
-    private struct RadiusCase {
-        let radius: Double
-        let childMinY: CGFloat
-        let expected: CGFloat
+    func testLineNeverStartsBelowTheFirstElbow() {
+        // line_start reaches past the first child's anchor: the line starts there instead.
+        let style = ThreadConnectorStyle(lineStart: 60)
+        let connector = ThreadGeometry.connectors(slots: [0: slot(nil, 0, 0, 40, style: style), 1: slot(0, 28, 40, 40)])
+        XCTAssertEqual(connector.first?.top, 60)
+        XCTAssertEqual(connector.first?.elbows.first?.y, 60)
+        XCTAssertEqual(connector.first?.elbows.first?.radius, 0)
     }
 
     func testElbowRadiusIsClampedToTheRoomItHas() {
-        let cases = [
-            RadiusCase(radius: 8, childMinY: 100, expected: 8),   // room enough
-            RadiusCase(radius: 20, childMinY: 100, expected: 8),  // the elbow is 8 long: indent 28, line offset 20
-            RadiusCase(radius: 8, childMinY: 23, expected: 3),    // the child's anchor is 3 below the line's top
-            RadiusCase(radius: 0, childMinY: 100, expected: 0)    // square
-        ]
+        // (radius asked, the child's top, radius drawn): the elbow is 8 long and the
+        // line starts at 20, so a child at 23 leaves 3 points of room.
+        let cases: [[CGFloat]] = [[8, 100, 8], [20, 100, 8], [8, 23, 3], [0, 100, 0]]
         for testCase in cases {
-            let style = ThreadConnectorStyle(elbowRadius: testCase.radius)
-            let slots = [0: slot(0, nil, 0, 40), 1: slot(1, 0, testCase.childMinY, 0)]
-            let elbow = ThreadGeometry.connectors(slots: slots, style: style).first?.elbows.first
-            let message = "radius \(testCase.radius), child at \(testCase.childMinY)"
-            XCTAssertEqual(elbow?.radius, testCase.expected, message)
+            let style = ThreadConnectorStyle(elbowRadius: Double(testCase[0]))
+            let slots = [0: slot(nil, 0, 0, 40, style: style), 1: slot(0, 28, testCase[1], 0)]
+            let elbow = ThreadGeometry.connectors(slots: slots).first?.elbows.first
+            XCTAssertEqual(elbow?.radius, testCase[2], "\(testCase)")
         }
     }
 
     func testUnmeasuredRowsAreSkipped() {
-        let style = ThreadConnectorStyle()
-        XCTAssertTrue(ThreadGeometry.connectors(slots: [1: slot(1, 0, 40, 40)], style: style).isEmpty)
-        XCTAssertTrue(ThreadGeometry.connectors(slots: [0: slot(0, nil, 0, 40)], style: style).isEmpty)
+        XCTAssertTrue(ThreadGeometry.connectors(slots: [1: slot(0, 28, 40, 40)]).isEmpty)
     }
 
-    func testPathCoversTheLineAndEveryElbow() {
-        let connector = ThreadGeometry.Connector(x: 36, top: 52, elbows: [
-            .init(y: 95, endX: 52, radius: 11), .init(y: 171, endX: 52, radius: 11)
+    func testPiecesSplitTheLineAtEachElbow() {
+        let connector = ThreadGeometry.Connector(x: 32, top: 52, elbows: [
+            .init(child: 1, y: 88, endX: 48, radius: 11), .init(child: 2, y: 157, endX: 48, radius: 11)
         ])
-        let bounds = ThreadGeometry.path(for: [connector]).boundingRect
-        XCTAssertEqual(bounds.minX, 36, accuracy: 0.01)
-        XCTAssertEqual(bounds.maxX, 52, accuracy: 0.01)
-        XCTAssertEqual(bounds.minY, 52, accuracy: 0.01)
-        XCTAssertEqual(bounds.maxY, 171, accuracy: 0.01)
+        let pieces = ThreadGeometry.pieces(for: [connector])
+        XCTAssertEqual(pieces.map(\.child), [1, 2])
+        XCTAssertEqual(pieces.map(\.startY), [52, 88])
+        XCTAssertEqual(pieces.map(\.isLast), [false, true])
+        let first = pieces[0].path.boundingRect
+        XCTAssertEqual(first.minY, 52, accuracy: 0.01)
+        XCTAssertEqual(first.maxY, 88, accuracy: 0.01)
+        XCTAssertEqual(first.maxX, 48, accuracy: 0.01)
+        XCTAssertEqual(pieces[1].path.boundingRect.maxY, 157, accuracy: 0.01)
     }
 
     // MARK: - Rendering
@@ -196,11 +289,8 @@ final class ThreadLayoutTests: XCTestCase {
         let registry = WidgetRegistry()
         FlowWidgets.register(on: registry)
         func space(_ id: String) -> AnyWidget {
-            AnyWidget(
-                id: id,
-                type: "separator",
-                content: SeparatorContent(separator: SeparatorData(style: "space", thickness: 40))
-            )
+            AnyWidget(id: id, type: "separator",
+                      content: SeparatorContent(separator: SeparatorData(style: "space", thickness: 40)))
         }
         let thread = ThreadWidget(
             content: ThreadContent(

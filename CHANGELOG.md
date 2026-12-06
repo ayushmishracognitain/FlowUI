@@ -31,7 +31,8 @@ folds, driven by new optional keys. A payload without them renders as it did in
   clipped by the corners. Drawn only when present.
 - `thread`, a starter widget: a root widget with replies under it, joined by
   connector lines measured from the rows, with lossy replies four levels deep,
-  `collapse_after` and right to left support. See SCHEMA.md.
+  rows that open and close like an accordion, `collapse_after` and right to left
+  support. See SCHEMA.md.
 - Layout log lines under the `com.flowui` subsystem, `layout` category, on a width
   class change and on a split decision, and a Layout tab in the debug console with
   the container, the split, the fold, grid columns and decode notices.

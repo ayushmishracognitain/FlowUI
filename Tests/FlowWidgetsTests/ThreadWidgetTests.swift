@@ -47,6 +47,7 @@ final class ThreadWidgetTests: XCTestCase {
           },
           "divider": { "thickness": 0.5, "insets": { "left": 56 } },
           "collapse_after": 3,
+          "replies_padding": { "bottom": 8 },
           "more_title": "Show {count} more replies",
           "level_hint": "Account, level {level}"
         }
@@ -63,8 +64,11 @@ final class ThreadWidgetTests: XCTestCase {
         XCTAssertEqual(content.divider?.thickness, 0.5)
         XCTAssertEqual(content.divider?.insets?.left, 56)
         XCTAssertEqual(content.collapseAfter, 3)
+        XCTAssertEqual(content.repliesPadding, EdgeInsetsData(bottom: 8))
         XCTAssertEqual(content.moreTitle?.text, "Show {count} more replies")
-        XCTAssertEqual(content.levelHint, "Account, level {level}")
+        XCTAssertEqual(content.levelHint?.text, "Account, level {level}")
+        XCTAssertFalse(content.collapsible)
+        XCTAssertFalse(content.initiallyCollapsed)
     }
 
     func testMinimalPayloadTakesEveryDefault() throws {
@@ -83,6 +87,36 @@ final class ThreadWidgetTests: XCTestCase {
         }
         """)
         XCTAssertTrue(widget.content is MalformedWidgetContent)
+    }
+
+    func testUnknownOrMalformedRootMakesTheThreadMalformed() throws {
+        let roots = [
+            #"{ "type": "not_registered", "data": { } }"#,
+            #"{ "type": "title_block", "data": { "subtitle": "no title" } }"#
+        ]
+        for root in roots {
+            let widget = try decodeWidget(#"{ "type": "thread", "data": { "root": \#(root) } }"#)
+            XCTAssertTrue(widget.content is MalformedWidgetContent, root)
+        }
+    }
+
+    func testCollapseKeysAndReplyGeometryDecode() throws {
+        let content = try decodeThread("""
+        {
+          "root": { "type": "title_block", "data": { "title": "Root" } },
+          "collapsible": true,
+          "initially_collapsed": true,
+          "replies": [
+            { "widget": { "type": "title_block", "id": "p", "data": { "title": "Platform" } },
+              "connector": { "line_offset": 26, "line_start": 14, "indent": 30, "elbow_end": -1, "width": 9 } }
+          ]
+        }
+        """)
+        XCTAssertTrue(content.collapsible)
+        XCTAssertTrue(content.initiallyCollapsed)
+        XCTAssertEqual(content.replies[0].connector, ThreadConnectorOverride(indent: 30, lineOffset: 26, lineStart: 14))
+        let applied = ThreadConnectorStyle(elbowEnd: 12).applying(content.replies[0].connector)
+        XCTAssertEqual(applied, ThreadConnectorStyle(indent: 30, lineOffset: 26, lineStart: 14, elbowEnd: 12))
     }
 
     func testBadReplyIsDroppedWhileSiblingsStay() throws {
@@ -129,6 +163,31 @@ final class ThreadWidgetTests: XCTestCase {
         XCTAssertEqual(deepest, "l4")
         let entry = try XCTUnwrap(diagnostics.entries.first { $0.widgetType == "thread" })
         XCTAssertEqual(entry.kind, .droppedElement)
+        XCTAssertTrue(entry.message.contains("Dropped 2 replies"), entry.message)
+    }
+
+    func testThreadNestedAsAReplyCountsTowardTheDepthLimit() throws {
+        func reply(_ id: String, _ replies: String = "") -> String {
+            let more = replies.isEmpty ? "" : #", "replies": [ \#(replies) ]"#
+            return #"{ "widget": { "type": "title_block", "id": "\#(id)", "data": { "title": "\#(id)" } }\#(more) }"#
+        }
+        // A thread at level 3 whose own replies go three deep: only one level fits.
+        let nested = """
+        { "widget": { "type": "thread", "id": "inner", "data": {
+            "root": { "type": "title_block", "data": { "title": "Inner" } },
+            "replies": [ \(reply("n1", reply("n2", reply("n3")))) ] } } }
+        """
+        let diagnostics = DecodeDiagnostics()
+        let content = try decodeThread("""
+        { "root": { "type": "title_block", "data": { "title": "Root" } },
+          "replies": [ \(reply("l1", reply("l2", nested))) ] }
+        """, diagnostics: diagnostics)
+        let inner = content.replies[0].replies[0].replies[0]
+        XCTAssertEqual(inner.widget.id, "inner")
+        let innerThread = try XCTUnwrap(inner.widget.content as? ThreadContent)
+        XCTAssertEqual(ids(innerThread.replies), ["n1"])
+        XCTAssertTrue(innerThread.replies[0].replies.isEmpty)
+        let entry = try XCTUnwrap(diagnostics.entries.first { $0.widgetType == "thread" })
         XCTAssertTrue(entry.message.contains("Dropped 2 replies"), entry.message)
     }
 
