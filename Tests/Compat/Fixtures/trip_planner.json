@@ -1,0 +1,88 @@
+{
+  "page": {
+    "id": "trip_lisbon",
+    "nav": { "title": "Lisbon in May" },
+    "layout": {
+      "max_content_width": 720,
+      "split": { "from": "expanded", "primary_fraction": 0.6 }
+    },
+    "sections": [
+      {
+        "id": "sec_days",
+        "pane": "primary",
+        "layout": { "arrangement": "grid", "columns": 1, "min_item_width": 320, "item_spacing": 8 },
+        "widgets": [
+          {
+            "type": "image_text_card",
+            "id": "day_1",
+            "layout": { "max_width": 520, "corner_radius": 12, "shadow": { "x": 0, "y": 2 } },
+            "data": { "title": "Day 1", "subtitle": "Old town walk" }
+          },
+          {
+            "type": "image_text_card",
+            "id": "day_2",
+            "layout": { "max_width": 520, "corner_radius": 12 },
+            "data": { "title": "Day 2", "subtitle": "Tram to the coast" }
+          }
+        ]
+      },
+      {
+        "id": "sec_notes",
+        "pane": "secondary",
+        "header": { "type": "title_block", "id": "notes_title", "data": { "title": "Notes" } },
+        "widgets": [
+          {
+            "type": "thread",
+            "id": "trip_notes",
+            "data": {
+              "root": { "type": "title_block", "id": "n_tickets", "data": { "title": "Book the tram passes early" } },
+              "replies": [
+                { "widget": { "type": "title_block", "id": "n_done", "data": { "title": "Done for both days" } } }
+              ]
+            }
+          },
+          {
+            "type": "button_row",
+            "id": "trip_actions",
+            "data": {
+              "buttons": [
+                {
+                  "title": "Packing list",
+                  "action": { "type": "switch_page", "page_id": "trip_lisbon_packing" }
+                },
+                {
+                  "title": "Change view",
+                  "style": "outline",
+                  "action": {
+                    "type": "open_bottom_sheet",
+                    "sheet": {
+                      "id": "trip_views",
+                      "sections": [
+                        {
+                          "id": "sec_views",
+                          "layout": { "arrangement": "grid", "columns": 2, "min_item_width": 160 },
+                          "widgets": [
+                            {
+                              "type": "tag_rail",
+                              "id": "view_choices",
+                              "data": {
+                                "tags": [
+                                  { "text": "By day", "action": { "type": "switch_page", "page_id": "trip_lisbon" } },
+                                  { "text": "On a map", "action": { "type": "switch_page", "page_id": "trip_lisbon_map" } }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

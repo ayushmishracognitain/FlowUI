@@ -10,25 +10,27 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  package:
-    name: Build and test (Swift 6, macOS)
+  # Proves the package still builds, passes its tests and builds for iOS on the
+  # oldest toolchain we support. Code behind `#if compiler(>=6.4.1)` is compiled
+  # out here, so this is also the check that those guards are complete.
+  old-toolchain:
+    name: Xcode 16.4 (Swift 6.1) build, test and iOS build
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
       - name: Toolchain
         run: swift --version && xcodebuild -version
       - name: Build
         run: swift build
       - name: Test
         run: swift test
-
-  ios:
-    name: iOS Simulator build
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build package for iOS
+      - name: Build package for iOS Simulator
         run: xcodebuild -scheme FlowUI -destination 'generic/platform=iOS Simulator' build
       - name: Build the demo app
         working-directory: Examples/FlowDemo
@@ -38,29 +40,154 @@ jobs:
                      -destination 'generic/platform=iOS Simulator' \
                      build
 
-  lint:
-    name: SwiftLint
+  # Proves the newest code paths (Swift 6.4.2, iOS 27.2 SDK) build and pass the
+  # tests, and that the public API seen by this compiler still matches 1.0.0.
+  newest-toolchain:
+    name: Xcode 27.2 (Swift 6.4.2) build, test, iOS build and API check
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Toolchain
+        run: swift --version && xcodebuild -version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Build package for iOS Simulator
+        run: xcodebuild -scheme FlowUI -destination 'generic/platform=iOS Simulator' build
+      - name: Build the demo app
+        working-directory: Examples/FlowDemo
+        run: |
+          xcodebuild -project FlowDemo.xcodeproj \
+                     -scheme FlowDemo \
+                     -destination 'generic/platform=iOS Simulator' \
+                     build
+      - name: No breaking API changes since 1.0.0
+        run: swift package diagnose-api-breaking-changes 1.0.0
+
+  # Proves an app built against 1.0.0 can still use the package after an update:
+  # no public declaration of 1.0.0 was removed or changed incompatibly.
+  api:
+    name: API compatible with 1.0.0 (Xcode 16.4)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Install SwiftLint
-        run: brew install swiftlint
-      - name: Lint
-        run: swiftlint --strict
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Select Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+      - name: No breaking API changes since 1.0.0
+        run: swift package diagnose-api-breaking-changes 1.0.0
 
+  # Proves an app still on 1.0.0 handles the payloads this version describes: the
+  # 1.0.0 release, built from its tag, decodes every fixture in the repository
+  # without throwing or losing a section or widget. See Tests/Compat/README.md.
+  old-client:
+    name: 1.0.0 client decodes current payloads
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Select Xcode 16.4
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+      - name: Decode every fixture with the 1.0.0 release
+        run: Tests/Compat/run.sh 1.0.0
+
+  # Proves the Swift code follows the lint rules, with a fixed SwiftLint release so
+  # a new upstream version never changes the result on its own.
+  lint:
+    name: SwiftLint 0.65.0
+    runs-on: macos-15
+    env:
+      SWIFTLINT_VERSION: 0.65.0
+      SWIFTLINT_SHA256: d6cb0aa7a2f5f1ef306fc9e37bcb54dc9a26facc8f7784ac0c3dd3eccf5c6ba6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SwiftLint
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/portable_swiftlint.zip"
+          echo "$SWIFTLINT_SHA256  $RUNNER_TEMP/swiftlint.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          "$RUNNER_TEMP/swiftlint/swiftlint" version
+      - name: Lint
+        run: '"$RUNNER_TEMP/swiftlint/swiftlint" lint --strict Sources Tests Examples'
+
+  # Proves the tracked files follow the repository's text and naming rules, and
+  # that the commits being pushed carry no co-author trailer.
   style:
     name: Style gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The project bans em-dashes everywhere, including docs and comments.
-      - name: No em-dashes
+        with:
+          fetch-depth: 0
+      # The project bans em dashes and en dashes everywhere, including docs and comments.
+      - name: No em or en dashes
         run: |
-          if grep -rInP '\x{2014}|\x{2013}' \
+          # grep exits 0 on a match, 1 on none and 2 on an error; only 1 passes.
+          status=0
+          grep -rInP '\x{2014}|\x{2013}' \
                --include='*.swift' --include='*.md' --include='*.mdx' \
-               --include='*.json' --include='*.yml' \
-               --exclude-dir=.build --exclude-dir=node_modules . ; then
-            echo "::error::Found an em-dash or en-dash. Use commas, colons, periods or parentheses."
+               --include='*.json' --include='*.yml' --include='*.yaml' \
+               --include='*.strings' --include='*.plist' --include='*.sh' \
+               --exclude-dir=.git --exclude-dir=.build --exclude-dir=node_modules . || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Found an em dash or en dash. Use commas, colons, periods or parentheses."
+            exit 1
+          elif [ "$status" -ne 1 ]; then
+            echo "::error::The dash check could not run."
             exit 1
           fi
-          echo "Style gate clean."
+          echo "No dashes found."
+      # Local setup files (editor, automation and personal instruction files) are
+      # named either with a leading dot or as an upper case Markdown file. Every
+      # tracked file of either shape must be on this list; add a new one here only
+      # when it is meant for every contributor.
+      - name: Only expected dotfiles and upper case docs
+        run: |
+          unexpected=$(git ls-files \
+            | grep -E '(^|/)\.[^/]+|(^|/)[A-Z][A-Z0-9_]*\.md$' \
+            | grep -vE '^\.github/(CODEOWNERS|pull_request_template\.md|ISSUE_TEMPLATE/|assets/|scripts/|workflows/)' \
+            | grep -vE '^(\.gitignore|\.spi\.yml|\.swift-format|\.swiftlint\.yml)$' \
+            | grep -vE '^(ADDING_A_WIDGET|CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|SCHEMA|SECURITY)\.md$|(^|/)README\.md$' \
+            || true)
+          if [ -n "$unexpected" ]; then
+            echo "$unexpected"
+            echo "::error::Unexpected dotfile or upper case Markdown file. Remove it or add it to the list in ci.yml."
+            exit 1
+          fi
+          echo "Only expected files found."
+      - name: No co-author trailers in the pushed commits
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          # The pull request's own commits, or the commits a push added. When the
+          # earlier commit is unknown (a new branch, a force push, a manual run),
+          # only the head commit is checked.
+          if [ "$EVENT" = pull_request ]; then
+            range=("$PR_BASE..$PR_HEAD")
+          elif [ "$EVENT" = push ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            range=("$PUSH_BEFORE..$HEAD_SHA")
+          else
+            range=(--no-walk "$HEAD_SHA")
+          fi
+          offending=$(git log --format='%h %s' --regexp-ignore-case --grep='^Co-authored-by:' "${range[@]}")
+          if [ -n "$offending" ]; then
+            echo "$offending"
+            echo "::error::Commits must not carry a Co-authored-by trailer. Reword them before merging."
+            exit 1
+          fi
+          echo "Checked ${range[*]}: no co-author trailers."
