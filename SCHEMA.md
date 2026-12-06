@@ -365,7 +365,78 @@ The `data` object for each widget in the FlowWidgets library:
 
 // accordion (items are full widgets, any registered type nests)
 { "header": TextData, "initially_expanded": false, "items": [ /* widgets */ ] }
+
+// thread (since 1.1; the root and every reply are full widgets)
+{ "root": { /* widget */ }, "replies": [ ThreadReply ], "connector": ThreadConnector,
+  "divider": SeparatorData, "collapse_after": 3, "more_title": "Show {count} more",
+  "level_hint": "Reply, level {level}" }
 ```
+
+### `thread`
+
+A root widget with replies under it, each level indented and joined to its parent
+by a vertical line with an elbow to every reply: an account group under its sign
+in address, or a comment with replies to replies.
+
+```jsonc
+{
+  "type": "thread",
+  "id": "reading_group",
+  "layout": {                                   // the card: the envelope, as on any widget
+    "padding": { "bottom": 8 },
+    "background": { "hex": "#FFFFFF", "dark_hex": "#1C1C1E" },
+    "corner_radius": 18,
+    "border": { "width": 1, "color": { "hex": "#E5E5EA", "dark_hex": "#2E2E32" } }
+  },
+  "data": {
+    "root": { "type": "title_block", "id": "q", "data": { "title": "Is Walden a memoir?" } },
+    "replies": [
+      { "widget": { "type": "title_block", "id": "r1", "data": { "title": "More of an argument" } },
+        "replies": [ { "widget": { "type": "title_block", "id": "r1a", "data": { "title": "Both" } } } ] }
+    ],
+    "connector": {
+      "color": { "hex": "#D1D1D6", "dark_hex": "#48484D" },
+      "width": 2,            // stroke, default 1
+      "indent": 36,          // each level starts this much further in than its parent, default 28
+      "line_offset": 20,     // x of a parent's line from the parent's leading edge, default 20
+      "line_start": 20,      // the line starts this far below the parent's anchor, default 0
+      "elbow_end": 0,        // an elbow stops this far inside the child, default 0
+      "elbow_radius": 11,    // corner radius on the stroke's centre line, 0 is square, default 8
+      "row_anchor": "center",// "center" or "top", where an elbow meets a row, default "center"
+      "anchor_offset": 0     // moves each anchor down, default 0
+    },
+    "divider": { "thickness": 0.5, "insets": { "left": 56 } },
+    "collapse_after": 3,
+    "more_title": "Show {count} more replies",
+    "level_hint": "Reply, level {level}"
+  }
+}
+```
+
+- `root` is required; a thread without it is malformed and contained like any
+  other malformed widget. Every other key is optional.
+- A reply is `{ "widget": { /* widget */ }, "replies": [ ] }`. Reply lists are
+  lossy: a reply that fails to decode is dropped and its siblings stay. Replies go
+  four levels deep below the root; deeper ones are dropped and reported as a
+  `droppedElement` diagnostic.
+- `connector` keys fall back to their defaults one by one: a negative length, a
+  value of the wrong type or an unknown `row_anchor` changes nothing else.
+- The line of a parent runs from `line_start` below its anchor to the elbow of its
+  last visible reply, never past it. Lines are measured from the rows after layout,
+  so they follow any row height and text size, and they mirror in right to left
+  layouts.
+- Spacing lives at four levels. The section's `insets` and `item_spacing` place the
+  thread among its siblings. The thread's envelope `layout` is its card (margin,
+  padding, background, corners, border, `max_width`). `data.connector` is the
+  geometry only a thread has. Each row's own envelope `layout` is that row's
+  padding and background.
+- `collapse_after` shows that many replies per level and a row that reveals the
+  rest. What was revealed is kept in the page's widget state under the thread's
+  `id`, so send a stable `id`; a pull to refresh clears it like all widget state.
+- Each reply carries `level_hint` as its VoiceOver hint (`{level}` is 1 for a
+  direct reply). The lines are decorative and hidden from VoiceOver.
+- A client older than `thread` renders nothing for it. Send it only to clients
+  that list `thread` in their `widget_types`.
 
 ## Tracking
 

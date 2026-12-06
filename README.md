@@ -169,7 +169,7 @@ widget.
 | --- | --- |
 | `FlowCore` | The schema: atoms, envelopes, actions, forgiving decode pipeline. Foundation only. |
 | `FlowRender` | SwiftUI: registry, page and sheet renderers, layout modifier, atoms, action dispatch, theming, debug console. |
-| `FlowWidgets` | Eight starter widgets, each one a worked example. |
+| `FlowWidgets` | Nine starter widgets, each one a worked example. |
 
 ## The demo app
 
