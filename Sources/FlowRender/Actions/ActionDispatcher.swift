@@ -41,9 +41,9 @@ public struct ActionLogEntry: Identifiable, Sendable {
 
 /// Routes backend declared actions to whoever understands them.
 ///
-/// Ships with handlers for `toast`, `dismiss`, `refresh_page`, `open_bottom_sheet`
-/// and `api`. Deeplinks are deliberately absent: navigation belongs to the host,
-/// which registers its own handler:
+/// Ships with handlers for `toast`, `dismiss`, `refresh_page`, `switch_page`,
+/// `open_bottom_sheet` and `api`. Deeplinks are deliberately absent: navigation
+/// belongs to the host, which registers its own handler:
 ///
 /// ```swift
 /// dispatcher.register(MyDeeplinkHandler())
@@ -63,6 +63,7 @@ public final class ActionDispatcher {
             register(ToastActionHandler())
             register(DismissActionHandler())
             register(RefreshPageActionHandler())
+            register(SwitchPageActionHandler())
             register(OpenBottomSheetActionHandler())
             register(APIActionHandler())
         }

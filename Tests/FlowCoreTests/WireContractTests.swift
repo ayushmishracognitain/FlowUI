@@ -299,10 +299,19 @@ final class WireContractTests: XCTestCase {
         let client = FlowClientInfo(widgetTypes: ["note_row", "banner", "note_row", "accordion"])
         XCTAssertEqual(client.schemaVersion, "1.1")
         XCTAssertEqual(client.widgetTypes, ["accordion", "banner", "note_row"])
+        XCTAssertEqual(client.actionTypes, FlowClientInfo.builtInActionTypes)
         XCTAssertEqual(client.headerFields, [
             "Flow-Schema-Version": "1.1",
-            "Flow-Widget-Types": "accordion,banner,note_row"
+            "Flow-Widget-Types": "accordion,banner,note_row",
+            "Flow-Action-Types": "api,dismiss,open_bottom_sheet,refresh_page,switch_page,toast"
         ])
+    }
+
+    func testClientInfoWithoutActionTypesDecodesAnEmptyList() throws {
+        let data = Data(#"{ "schema_version": "1.1", "widget_types": ["banner"] }"#.utf8)
+        let client = try JSONDecoder().decode(FlowClientInfo.self, from: data)
+        XCTAssertEqual(client.actionTypes, [])
+        XCTAssertFalse(client.actionTypes.contains("switch_page"))
     }
 
     func testClientInfoRoundTripsWithSnakeCaseKeys() throws {
@@ -311,6 +320,7 @@ final class WireContractTests: XCTestCase {
         let object = try JSONDecoder().decode(JSONValue.self, from: data)
         XCTAssertEqual(object["schema_version"]?.stringValue, "1.1")
         XCTAssertEqual(object["widget_types"]?[0]?.stringValue, "banner")
+        XCTAssertEqual(object["action_types"]?[4]?.stringValue, "switch_page")
         XCTAssertEqual(try JSONDecoder().decode(FlowClientInfo.self, from: data), client)
     }
 

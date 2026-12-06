@@ -40,28 +40,60 @@ public struct PageRequest: Sendable {
 /// layout from this value. A host sends it however it likes, for example with
 /// `headerFields`.
 public struct FlowClientInfo: Sendable, Hashable, Codable {
+    /// The built in action types this version of the framework handles, sorted.
+    ///
+    /// A backend checks this list before it sends a built in type that older
+    /// clients lack, such as `switch_page`: a client handles an action type it
+    /// does not know by doing nothing.
+    public static let builtInActionTypes: [String] = [
+        "api",
+        "dismiss",
+        "open_bottom_sheet",
+        "refresh_page",
+        "switch_page",
+        "toast"
+    ]
+
     /// The newest schema version the client understands, for example `"1.1"`.
     public var schemaVersion: String
     /// The widget `type` strings the client has registered, sorted and unique.
     public var widgetTypes: [String]
+    /// The built in action `type` strings the client handles, sorted and unique.
+    ///
+    /// Empty when the description came from a client that does not list its
+    /// action types, which a backend treats as "only the 1.0 built in types".
+    /// Action types a host handles itself, such as `deeplink`, are not listed.
+    public var actionTypes: [String]
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
         case widgetTypes = "widget_types"
+        case actionTypes = "action_types"
     }
 
-    /// Creates a description; the widget types are sorted and de duplicated so equal clients compare equal.
+    /// Creates a description of this client. The widget types are sorted and de
+    /// duplicated so equal clients compare equal, and the action types are
+    /// `builtInActionTypes`.
     public init(schemaVersion: String = "1.1", widgetTypes: [String] = []) {
+        self.init(schemaVersion: schemaVersion, widgetTypes: widgetTypes, actionTypes: Self.builtInActionTypes)
+    }
+
+    /// Creates a description with an explicit list of action types, sorted and de
+    /// duplicated like the widget types.
+    public init(schemaVersion: String, widgetTypes: [String], actionTypes: [String]) {
         self.schemaVersion = schemaVersion
         self.widgetTypes = Array(Set(widgetTypes)).sorted()
+        self.actionTypes = Array(Set(actionTypes)).sorted()
     }
 
-    /// Decodes a description, sorting the widget types the same way the initialiser does.
+    /// Decodes a description, sorting the lists the same way the initialisers do.
+    /// A missing `action_types` decodes as an empty list.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             schemaVersion: try container.decodeIfPresent(String.self, forKey: .schemaVersion) ?? "1.1",
-            widgetTypes: try container.decodeIfPresent([String].self, forKey: .widgetTypes) ?? []
+            widgetTypes: try container.decodeIfPresent([String].self, forKey: .widgetTypes) ?? [],
+            actionTypes: try container.decodeIfPresent([String].self, forKey: .actionTypes) ?? []
         )
     }
 
@@ -70,14 +102,16 @@ public struct FlowClientInfo: Sendable, Hashable, Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(schemaVersion, forKey: .schemaVersion)
         try container.encode(widgetTypes, forKey: .widgetTypes)
+        try container.encode(actionTypes, forKey: .actionTypes)
     }
 
     /// HTTP header fields carrying the description: `Flow-Schema-Version`, and
-    /// `Flow-Widget-Types` as a comma separated list.
+    /// `Flow-Widget-Types` and `Flow-Action-Types` as comma separated lists.
     public var headerFields: [String: String] {
         [
             "Flow-Schema-Version": schemaVersion,
-            "Flow-Widget-Types": widgetTypes.joined(separator: ",")
+            "Flow-Widget-Types": widgetTypes.joined(separator: ","),
+            "Flow-Action-Types": actionTypes.joined(separator: ",")
         ]
     }
 }

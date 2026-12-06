@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 import FlowCore
 
 /// `{"type": "toast", "message": "Saved"}`
@@ -42,6 +43,61 @@ public struct RefreshPageActionHandler: ActionHandler {
     public func handle(_ action: ActionData, context: ActionContext) async -> Bool {
         guard action.type == "refresh_page" else { return false }
         await context.pageStore?.refresh()
+        return true
+    }
+}
+
+/// `{"type": "switch_page", "page_id": "reading_unread"}` shows another page in
+/// place of the current one, in the page store that owns the tapped widget.
+///
+/// Use it for filters, segments and tabs inside a page; a new screen is a
+/// deeplink. The host's navigation and the presenter are left alone: no push, no
+/// sheet, no dismissal. The current content stays on screen until the new page
+/// arrives. If the fetch fails the current content stays and a toast says so; a
+/// switch superseded by a newer one ends silently.
+///
+/// An action without a usable `page_id` does nothing. Debug builds log it under
+/// the `com.flowui` subsystem, `actions` category.
+public struct SwitchPageActionHandler: ActionHandler {
+    /// The toast shown when the new page could not be loaded.
+    public static let failureMessage = "Could not load this view. Try again."
+
+    private let report: @MainActor (String) -> Void
+
+    /// Creates the handler with the default debug log.
+    public init() {
+        self.init(report: { message in
+            #if DEBUG
+            Logger(subsystem: "com.flowui", category: "actions").error("\(message, privacy: .public)")
+            #endif
+        })
+    }
+
+    /// Creates the handler with a custom sink for the diagnostic of an unusable action.
+    init(report: @escaping @MainActor (String) -> Void) {
+        self.report = report
+    }
+
+    /// Switches the context's page store to the action's `page_id`.
+    public func handle(_ action: ActionData, context: ActionContext) async -> Bool {
+        guard action.type == SwitchPageAction.type else { return false }
+        // Claimed even when unusable, like a malformed toast, so the problem is
+        // reported as a bad payload rather than as an unhandled type.
+        guard let pageID = (try? action.payload(SwitchPageAction.self))?.pageID else {
+            report("A 'switch_page' action needs a non empty 'page_id' string, got: \(action.raw)")
+            return true
+        }
+        guard let store = context.pageStore else {
+            report("A 'switch_page' action to '\(pageID)' has no page store to switch")
+            return true
+        }
+        do {
+            try await store.switchPage(to: pageID)
+        } catch is CancellationError {
+            // A newer switch or refresh owns the page now.
+        } catch {
+            context.presenter?.show(ToastData(message: Self.failureMessage))
+        }
         return true
     }
 }
