@@ -7,6 +7,12 @@ import FlowCore
 /// states, backend driven nav bar, sticky or scrolling header and footer bars,
 /// sections in every arrangement, pull to refresh and cursor pagination.
 ///
+/// When a `switch_page` action swaps the page in place, the scroll view and every
+/// section or widget whose id the new page repeats keep their identity, so a pill
+/// row in a sticky header or in a section above the list stays where it is. The
+/// scroll view returns to its top, and a small indicator shows over the content
+/// while the new page is on its way, without moving anything.
+///
 /// The nav bar is drawn inside the page by default. A host that shows the page in
 /// a `NavigationStack` can hand it to the system toolbar instead with
 /// `.flowNavigationPlacement(.systemToolbar)`.
@@ -158,7 +164,9 @@ public struct FlowPageView<LoadingView: View>: View {
                     page: page,
                     split: split,
                     toast: presenter.toast,
-                    refreshes: page.refresh?.pullToRefresh ?? false
+                    refreshes: page.refresh?.pullToRefresh ?? false,
+                    resetKey: store.currentPageID,
+                    isSwitching: store.isSwitchingPage
                 ) { [store] in
                     await store.refresh()
                 }
@@ -194,8 +202,9 @@ public struct FlowPageView<LoadingView: View>: View {
     }
 
     private func scrollContent(_ page: PageModel) -> some View {
-        ScrollView {
+        PageScrollView(resetKey: store.currentPageID, isSwitching: store.isSwitchingPage) {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                ScrollTopAnchor()
                 scrollRows(page)
             }
         }
@@ -212,8 +221,9 @@ public struct FlowPageView<LoadingView: View>: View {
         if let header = page.header, header.sticky {
             bar(header, contentCap: cap)
         }
-        ScrollView {
+        PageScrollView(resetKey: store.currentPageID, isSwitching: store.isSwitchingPage) {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                ScrollTopAnchor()
                 scrollRows(page)
             }
             .frame(maxWidth: cap)
@@ -264,6 +274,70 @@ public extension FlowPageView where LoadingView == DefaultPageSkeleton {
     /// Creates a page with the default shimmering skeleton as its loading view.
     init(store: PageStore, dispatcher: ActionDispatcher? = nil, presenter: FlowPresenter? = nil) {
         self.init(store: store, dispatcher: dispatcher, presenter: presenter) { DefaultPageSkeleton() }
+    }
+}
+
+/// A page's vertical scroll view. It returns to its top when `resetKey` changes,
+/// which is when a `switch_page` lands, and shows `SwitchIndicator` while one is
+/// in flight. The content must start with a `ScrollTopAnchor`.
+struct PageScrollView<Content: View>: View {
+    let resetKey: String
+    let isSwitching: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                content
+            }
+            .onChange(of: resetKey) {
+                // Scroll once the new rows are laid out. Scrolling in the same
+                // update as the content swap measures against the old rows.
+                Task { @MainActor in
+                    proxy.scrollTo(ScrollTopAnchor.id, anchor: .top)
+                }
+            }
+        }
+        .overlay(alignment: .top) {
+            if isSwitching {
+                SwitchIndicator()
+            }
+        }
+    }
+}
+
+/// A zero height row marking the top of a page's scroll content, for
+/// `PageScrollView` to scroll back to.
+struct ScrollTopAnchor: View {
+    static let id = "flow.scroll_top"
+
+    var body: some View {
+        Color.clear
+            .frame(height: 0)
+            .id(Self.id)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The signal that a `switch_page` is loading: a small spinner floating over the
+/// top of the content. It is an overlay, so nothing moves, and it waits a moment
+/// before appearing so a fast switch shows nothing at all.
+struct SwitchIndicator: View {
+    @State private var isVisible = false
+
+    var body: some View {
+        ProgressView()
+            .controlSize(.small)
+            .padding(8)
+            .background(.regularMaterial, in: Circle())
+            .padding(.top, 8)
+            .opacity(isVisible ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityLabel("Loading")
+            .task {
+                try? await Task.sleep(for: .milliseconds(300))
+                withAnimation(.easeIn(duration: 0.15)) { isVisible = true }
+            }
     }
 }
 

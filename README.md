@@ -153,8 +153,10 @@ widget.
   bad array elements are dropped rather than fatal, and every problem is recorded in
   diagnostics with an exact key path.
 - **Actions as data.** Taps, long presses and change events carry declarative actions
-  (`toast`, `dismiss`, `refresh_page`, `open_bottom_sheet`, `api`, or anything you
-  define) routed through an extensible handler chain. Deeplinks stay yours.
+  (`toast`, `dismiss`, `refresh_page`, `switch_page`, `open_bottom_sheet`, `api`, or
+  anything you define) routed through an extensible handler chain. Deeplinks stay
+  yours. Filters, segments and tabs inside a page use `switch_page`, which swaps the
+  page's content in place; a deeplink is for a new screen.
 - **Accessible by default.** A backend declared tap is announced as a button with a
   real activation action, images carry `alt`, and backend font sizes scale with
   Dynamic Type.
@@ -167,7 +169,7 @@ widget.
 | --- | --- |
 | `FlowCore` | The schema: atoms, envelopes, actions, forgiving decode pipeline. Foundation only. |
 | `FlowRender` | SwiftUI: registry, page and sheet renderers, layout modifier, atoms, action dispatch, theming, debug console. |
-| `FlowWidgets` | Eight starter widgets, each one a worked example. |
+| `FlowWidgets` | Nine starter widgets, each one a worked example. |
 
 ## The demo app
 

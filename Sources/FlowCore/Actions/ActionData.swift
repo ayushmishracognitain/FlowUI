@@ -5,7 +5,7 @@ import Foundation
 /// Actions are open by design: `type` is a free string agreed with the backend, and
 /// the full JSON object is preserved so the handler that understands the type can
 /// decode its own payload. FlowRender ships handlers for the common types
-/// (`toast`, `dismiss`, `refresh_page`, `open_bottom_sheet`, `api`) and hosts
+/// (`toast`, `dismiss`, `refresh_page`, `switch_page`, `open_bottom_sheet`, `api`) and hosts
 /// register handlers for everything else, deeplinks included.
 public struct ActionData: Codable, Hashable, Sendable {
     public var type: String

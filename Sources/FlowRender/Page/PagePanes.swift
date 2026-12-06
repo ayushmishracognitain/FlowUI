@@ -31,6 +31,10 @@ struct PagePanes: View {
     let split: PageSplit
     let toast: ToastData?
     let refreshes: Bool
+    /// Changes when a `switch_page` lands; each pane then returns to its top.
+    let resetKey: String
+    /// Whether a `switch_page` is in flight; the primary pane shows the indicator.
+    let isSwitching: Bool
     let refresh: @Sendable () async -> Void
 
     /// The widest a toast gets over a pane.
@@ -57,8 +61,9 @@ struct PagePanes: View {
     }
 
     private func pane(_ pane: FlowPane) -> some View {
-        ScrollView {
+        PageScrollView(resetKey: resetKey, isSwitching: isSwitching && pane == .primary) {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                ScrollTopAnchor()
                 if pane == .primary, let header = page.header, !header.sticky {
                     PageBarStack(bar: header)
                 }

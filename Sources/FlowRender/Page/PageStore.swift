@@ -4,9 +4,14 @@ import FlowCore
 
 /// Loads, holds and mutates one server driven page.
 ///
-/// The store owns the fetch lifecycle (initial load, pull to refresh, pagination)
-/// and the decode pipeline (registry plus diagnostics). Views observe `state` and
-/// render whatever it says; nothing else in the framework talks to the network.
+/// The store owns the fetch lifecycle (initial load, pull to refresh, pagination,
+/// switching to another page in place) and the decode pipeline (registry plus
+/// diagnostics). Views observe `state` and render whatever it says; nothing else
+/// in the framework talks to the network.
+///
+/// Two ids describe a store. `pageID` is the page it was created for and never
+/// changes. `currentPageID` is the page whose content it holds, which a
+/// `switch_page` action changes; every request the store makes uses it.
 @Observable
 @MainActor
 public final class PageStore {
@@ -19,8 +24,20 @@ public final class PageStore {
 
     public private(set) var state: State = .loading
     public private(set) var isLoadingMore = false
+    /// True while a `switchPage(to:)` fetch is in flight. The current content stays
+    /// on screen meanwhile; `FlowPageView` shows a small indicator over it.
+    public private(set) var isSwitchingPage = false
 
+    /// The page this store was created for. It never changes, so it is a stable
+    /// key for the screen that shows the store. Requests use `currentPageID`.
     public let pageID: String
+    /// The page whose content this store holds and requests.
+    ///
+    /// It starts as `pageID` and changes when `switchPage(to:)` lands a new page.
+    /// Pull to refresh, retry, pagination and `api` actions all request it, and a
+    /// host routes live reloads and analytics by it. A switch that fails or is
+    /// superseded leaves it unchanged.
+    public private(set) var currentPageID: String
     public let registry: WidgetRegistry
     public let stateStore = WidgetStateStore()
     /// Problems from the most recent decode, surfaced by the debug overlay.
@@ -29,13 +46,15 @@ public final class PageStore {
     @ObservationIgnored weak var layoutObserver: FlowLayoutObserver?
 
     private let loader: any PageLoader
-    /// The in flight page fetch. Retained so a newer request can cancel an older
-    /// one instead of racing it, which otherwise lets the slower response win.
-    private var fetchTask: Task<Void, Never>?
+    /// The in flight page fetch: an initial load, a refresh or a switch. Retained so
+    /// a newer request can cancel an older one instead of racing it, which
+    /// otherwise lets the slower response win.
+    private var fetchTask: Task<Void, any Error>?
     private var pageTask: Task<Void, Never>?
 
     public init(pageID: String, loader: any PageLoader, registry: WidgetRegistry) {
         self.pageID = pageID
+        self.currentPageID = pageID
         self.loader = loader
         self.registry = registry
     }
@@ -60,6 +79,40 @@ public final class PageStore {
 
     public func retry() async {
         await loadInitial()
+    }
+
+    /// Loads `newPageID` and shows it in place of the current content.
+    ///
+    /// This is what the `switch_page` action calls. The current content stays on
+    /// screen until the new page has arrived and decoded; then the page, the
+    /// widget state and `currentPageID` change together. Widget state is cleared
+    /// with the same reset `refresh()` performs, at the moment the new page lands,
+    /// so a switch that fails keeps the state of the page still on screen.
+    ///
+    /// A newer fetch of any kind (another switch, a refresh, a retry) cancels this
+    /// one, and this one cancels any fetch or pagination already in flight.
+    ///
+    /// - Throws: `CancellationError` when a newer fetch superseded this one, or the
+    ///   loader or decoding error when the new page could not be shown. On a
+    ///   failure the current content is kept. Only a store that had nothing on
+    ///   screen yet moves to `.failed`.
+    public func switchPage(to newPageID: String) async throws {
+        let request = makeRequest(kind: .initial, pageID: newPageID)
+        do {
+            try await runFetch(request, isSwitch: true) { [weak self] page in
+                guard let self else { return }
+                self.stateStore.reset()
+                self.currentPageID = newPageID
+                self.show(page)
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            if case .loading = state {
+                state = .failed(message: friendlyMessage(for: error))
+            }
+            throw error
+        }
     }
 
     public func loadNextPage() async {
@@ -146,29 +199,59 @@ public final class PageStore {
 
     // MARK: - Fetch and decode
 
-    /// Runs one page fetch, cancelling any fetch already in flight.
-    ///
-    /// Without the cancellation two rapid refreshes race and whichever response
-    /// lands last wins, regardless of which was asked for last.
+    /// Runs one page fetch for `currentPageID`, cancelling any fetch already in
+    /// flight. A failure replaces the content with the error state.
     private func fetch(kind: PageRequest.Kind) async {
-        let task = Task { [weak self] in
-            guard let self else { return }
-            do {
-                let data = try await self.loader.loadPage(self.makeRequest(kind: kind))
-                let page = try await self.decodePage(from: data)
-                guard !Task.isCancelled else { return }
-                self.state = page.allWidgets.isEmpty ? .empty : .loaded(page)
-            } catch is CancellationError {
-                // Superseded by a newer request; the newer one owns the state.
-            } catch {
-                guard !Task.isCancelled else { return }
-                self.state = .failed(message: self.friendlyMessage(for: error))
+        do {
+            try await runFetch(makeRequest(kind: kind), isSwitch: false) { [weak self] page in
+                self?.show(page)
             }
+        } catch is CancellationError {
+            // Superseded by a newer request; the newer one owns the state.
+        } catch {
+            state = .failed(message: friendlyMessage(for: error))
+        }
+    }
+
+    /// Loads and decodes one page, then hands it to `onLoaded`, cancelling any
+    /// fetch or pagination already in flight.
+    ///
+    /// Without the cancellation two rapid requests race and whichever response
+    /// lands last wins, regardless of which was asked for last. A fetch that was
+    /// cancelled throws `CancellationError`, whatever error its loader raised.
+    private func runFetch(
+        _ request: PageRequest,
+        isSwitch: Bool,
+        onLoaded: @escaping @MainActor (PageModel) -> Void
+    ) async throws {
+        let task = Task { [weak self] in
+            guard let self else { throw CancellationError() }
+            let data = try await self.loader.loadPage(request)
+            let page = try await self.decodePage(from: data)
+            try Task.checkCancellation()
+            onLoaded(page)
         }
         fetchTask?.cancel()
         pageTask?.cancel()
         fetchTask = task
-        await task.value
+        isSwitchingPage = isSwitch
+        defer {
+            if fetchTask == task {
+                isSwitchingPage = false
+            }
+        }
+        do {
+            try await task.value
+        } catch {
+            if task.isCancelled {
+                throw CancellationError()
+            }
+            throw error
+        }
+    }
+
+    private func show(_ page: PageModel) {
+        state = page.allWidgets.isEmpty ? .empty : .loaded(page)
     }
 
     /// Builds a request that tells the loader what this client can render.
@@ -176,8 +259,12 @@ public final class PageStore {
     /// The widget types are read when the request is built, so a type registered
     /// after the store was created is still announced. Nothing here waits for a
     /// measurement: the first load goes out at once.
-    private func makeRequest(kind: PageRequest.Kind) -> PageRequest {
-        PageRequest(pageID: pageID, kind: kind, client: FlowClientInfo(widgetTypes: registry.registeredTypes))
+    private func makeRequest(kind: PageRequest.Kind, pageID: String? = nil) -> PageRequest {
+        PageRequest(
+            pageID: pageID ?? currentPageID,
+            kind: kind,
+            client: FlowClientInfo(widgetTypes: registry.registeredTypes)
+        )
     }
 
     private func decodePage(from data: Data) async throws -> PageModel {

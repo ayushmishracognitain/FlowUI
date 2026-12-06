@@ -213,12 +213,86 @@ Built in types:
 { "type": "toast", "message": "Saved", "duration": 2.5 }
 { "type": "dismiss" }
 { "type": "refresh_page" }
+{ "type": "switch_page", "page_id": "reading_unread" }  // since 1.1
 { "type": "open_bottom_sheet", "sheet": { /* SheetModel, see below */ } }
 { "type": "api", /* any keys you need, echoed to your endpoint */ }
 ```
 
 Anything else (`deeplink` included) is handled by the host app, which registers
 its own handlers. Send whatever contract you agree on.
+
+### Switching a page in place (since 1.1)
+
+**Use `switch_page` for filters, segments and tabs inside a page. Use a deeplink
+for a new screen.**
+
+`switch_page` loads `page_id` into the page that holds the tapped widget and
+shows it in place of the current content. The screen stays the same: no new
+screen is pushed, no back button appears, and nothing else in the app's
+navigation changes. Each variant is a complete page of its own, so a filter
+needs no special endpoint: the client requests `page_id` exactly as it requests
+any page.
+
+A reading list with three filter pills, one page per filter:
+
+```jsonc
+// reading_all, reading_unread and reading_finished each send this shape;
+// only the pill colours and the rows differ.
+{
+  "page": {
+    "id": "reading_unread",
+    "header": {
+      "sticky": true,
+      "widgets": [
+        {
+          "type": "tag_rail",
+          "id": "reading_filters",
+          "data": {
+            "tags": [
+              { "text": "All", "action": { "type": "switch_page", "page_id": "reading_all" } },
+              { "text": { "text": "Unread", "color": "#FFFFFF" }, "bg_color": "#4F8CFF",
+                "action": { "type": "switch_page", "page_id": "reading_unread" } },
+              { "text": "Finished", "action": { "type": "switch_page", "page_id": "reading_finished" } }
+            ]
+          }
+        }
+      ]
+    },
+    "sections": [
+      { "id": "sec_books", "widgets": [ /* the unread books */ ] }
+    ],
+    "refresh": { "pull_to_refresh": true }
+  }
+}
+```
+
+What the client does:
+
+- The current content stays on screen until the new page arrives. A small
+  indicator floats over the content while it loads; nothing moves.
+- If the request fails, the current page stays and a short toast says the view
+  could not be loaded. A healthy page is never replaced by the error view.
+- A newer switch, refresh or retry cancels an older switch still in flight, so
+  the last pill tapped wins.
+- After a switch, pull to refresh, retry, pagination and `api` actions request
+  the new `page_id`.
+- Widget state (stepper counts, expanded rows, drafts) is cleared when the new
+  page lands, the same reset a refresh performs.
+- The selected pill comes from the new page. Mark it in each variant (for
+  example with its colours), so the server stays the source of truth.
+- Sections and widgets the new page repeats by `id` keep their identity. Send
+  the same `id` for the pill row in every variant and keep the same sections
+  above the list, and the row stays exactly where it is, horizontal scroll
+  included. The vertical scroll returns to the top.
+
+An action without a usable `page_id` (missing, empty or not a string) does
+nothing; debug builds log it.
+
+A client older than 1.1 does nothing at all when a `switch_page` widget is
+tapped, because a client ignores action types it does not know. Send
+`switch_page` only to clients that list it in `action_types` of their client
+description (the `Flow-Action-Types` header when the host forwards
+`headerFields`), and send a deeplink to the others.
 
 ### The api action and mutations
 
@@ -291,7 +365,78 @@ The `data` object for each widget in the FlowWidgets library:
 
 // accordion (items are full widgets, any registered type nests)
 { "header": TextData, "initially_expanded": false, "items": [ /* widgets */ ] }
+
+// thread (since 1.1; the root and every reply are full widgets)
+{ "root": { /* widget */ }, "replies": [ ThreadReply ], "connector": ThreadConnector,
+  "divider": SeparatorData, "collapse_after": 3, "more_title": "Show {count} more",
+  "level_hint": "Reply, level {level}" }
 ```
+
+### `thread`
+
+A root widget with replies under it, each level indented and joined to its parent
+by a vertical line with an elbow to every reply: an account group under its sign
+in address, or a comment with replies to replies.
+
+```jsonc
+{
+  "type": "thread",
+  "id": "reading_group",
+  "layout": {                                   // the card: the envelope, as on any widget
+    "padding": { "bottom": 8 },
+    "background": { "hex": "#FFFFFF", "dark_hex": "#1C1C1E" },
+    "corner_radius": 18,
+    "border": { "width": 1, "color": { "hex": "#E5E5EA", "dark_hex": "#2E2E32" } }
+  },
+  "data": {
+    "root": { "type": "title_block", "id": "q", "data": { "title": "Is Walden a memoir?" } },
+    "replies": [
+      { "widget": { "type": "title_block", "id": "r1", "data": { "title": "More of an argument" } },
+        "replies": [ { "widget": { "type": "title_block", "id": "r1a", "data": { "title": "Both" } } } ] }
+    ],
+    "connector": {
+      "color": { "hex": "#D1D1D6", "dark_hex": "#48484D" },
+      "width": 2,            // stroke, default 1
+      "indent": 36,          // each level starts this much further in than its parent, default 28
+      "line_offset": 20,     // x of a parent's line from the parent's leading edge, default 20
+      "line_start": 20,      // the line starts this far below the parent's anchor, default 0
+      "elbow_end": 0,        // an elbow stops this far inside the child, default 0
+      "elbow_radius": 11,    // corner radius on the stroke's centre line, 0 is square, default 8
+      "row_anchor": "center",// "center" or "top", where an elbow meets a row, default "center"
+      "anchor_offset": 0     // moves each anchor down, default 0
+    },
+    "divider": { "thickness": 0.5, "insets": { "left": 56 } },
+    "collapse_after": 3,
+    "more_title": "Show {count} more replies",
+    "level_hint": "Reply, level {level}"
+  }
+}
+```
+
+- `root` is required; a thread without it is malformed and contained like any
+  other malformed widget. Every other key is optional.
+- A reply is `{ "widget": { /* widget */ }, "replies": [ ] }`. Reply lists are
+  lossy: a reply that fails to decode is dropped and its siblings stay. Replies go
+  four levels deep below the root; deeper ones are dropped and reported as a
+  `droppedElement` diagnostic.
+- `connector` keys fall back to their defaults one by one: a negative length, a
+  value of the wrong type or an unknown `row_anchor` changes nothing else.
+- The line of a parent runs from `line_start` below its anchor to the elbow of its
+  last visible reply, never past it. Lines are measured from the rows after layout,
+  so they follow any row height and text size, and they mirror in right to left
+  layouts.
+- Spacing lives at four levels. The section's `insets` and `item_spacing` place the
+  thread among its siblings. The thread's envelope `layout` is its card (margin,
+  padding, background, corners, border, `max_width`). `data.connector` is the
+  geometry only a thread has. Each row's own envelope `layout` is that row's
+  padding and background.
+- `collapse_after` shows that many replies per level and a row that reveals the
+  rest. What was revealed is kept in the page's widget state under the thread's
+  `id`, so send a stable `id`; a pull to refresh clears it like all widget state.
+- Each reply carries `level_hint` as its VoiceOver hint (`{level}` is 1 for a
+  direct reply). The lines are decorative and hidden from VoiceOver.
+- A client older than `thread` renders nothing for it. Send it only to clients
+  that list `thread` in their `widget_types`.
 
 ## Tracking
 
@@ -363,6 +508,7 @@ What a 1.0 client does with newer JSON:
 | An unknown key in a page, section, section layout, widget, widget layout, sheet or sheet config | Ignored |
 | An unknown `arrangement` string | Rendered as `vertical`; widget `width` fractions still apply |
 | An unknown widget `type` | Skipped; safe when the page still reads well without it |
+| An action `type` the client does not know, such as `switch_page` | The tap does nothing; check `action_types` first |
 
 | Never send | Result on a 1.0 client |
 | --- | --- |

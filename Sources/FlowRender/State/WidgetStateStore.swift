@@ -8,7 +8,8 @@ import Observation
 /// name the widget chooses. Keeping it outside the views means state survives
 /// lazy container recycling and scrolling.
 ///
-/// A page refresh clears the store; pagination appends leave it untouched.
+/// A page refresh and a `switch_page` clear the store; pagination appends leave
+/// it untouched.
 ///
 /// Main actor isolated: the store is read and written from view bodies and from
 /// SwiftUI control callbacks, and the isolation is what makes it `Sendable` so it

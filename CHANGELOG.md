@@ -27,6 +27,12 @@ folds, driven by new optional keys. A payload without them renders as it did in
 - `.flowNavigationPlacement(.systemToolbar)`, a host opt in that maps `nav` onto the
   system toolbar of an enclosing `NavigationStack` instead of drawing `FlowNavBar`.
   Off unless set.
+- `switch_page`, a built in action that loads another page into the same screen in
+  place, for filters, segments and tabs, with `PageStore.switchPage(to:)`,
+  `PageStore.currentPageID` and `FlowClientInfo.actionTypes` (`Flow-Action-Types`).
+- `thread`, a starter widget: a root widget with replies under it, joined by
+  connector lines measured from the rows, with lossy replies four levels deep,
+  `collapse_after` and right to left support. See SCHEMA.md.
 - Layout log lines under the `com.flowui` subsystem, `layout` category, on a width
   class change and on a split decision, and a Layout tab in the debug console with
   the container, the split, the fold, grid columns and decode notices.
