@@ -41,7 +41,10 @@ jobs:
                      build
 
   # Proves the newest code paths (Swift 6.4.2, iOS 27.2 SDK) build and pass the
-  # tests, and that the public API seen by this compiler still matches 1.0.0.
+  # tests, and that an app built against 1.0.0 can still use the package: no
+  # public declaration of 1.0.0 was removed or changed incompatibly. The API check
+  # runs here only, because the API digester in Swift 6.1 reads an empty interface
+  # for the current package and reports every 1.0.0 declaration as removed.
   newest-toolchain:
     name: Xcode 27.2 (Swift 6.4.2) build, test, iOS build and API check
     runs-on: xcode-27
@@ -67,21 +70,6 @@ jobs:
                      -scheme FlowDemo \
                      -destination 'generic/platform=iOS Simulator' \
                      build
-      - name: No breaking API changes since 1.0.0
-        run: swift package diagnose-api-breaking-changes 1.0.0
-
-  # Proves an app built against 1.0.0 can still use the package after an update:
-  # no public declaration of 1.0.0 was removed or changed incompatibly.
-  api:
-    name: API compatible with 1.0.0 (Xcode 16.4)
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-      - name: Select Xcode 16.4
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app
       - name: No breaking API changes since 1.0.0
         run: swift package diagnose-api-breaking-changes 1.0.0
 
