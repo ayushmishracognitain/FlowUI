@@ -1,6 +1,10 @@
 {
   "page": {
     "id": "home",
+    "layout": {
+      "max_content_width": 720,
+      "split": { "from": "medium" }
+    },
     "header": {
       "sticky": true,
       "widgets": [
@@ -474,6 +478,7 @@
       },
       {
         "id": "sec_custom",
+        "pane": "secondary",
         "layout": {
           "arrangement": "vertical",
           "insets": {
@@ -569,6 +574,7 @@
       },
       {
         "id": "sec_faq",
+        "pane": "secondary",
         "layout": {
           "arrangement": "vertical",
           "insets": {
