@@ -14,11 +14,11 @@ import FlowRender
 ///   "type": "accordion",
 ///   "id": "faq_1",
 ///   "data": {
-///     "header": { "text": "How do refunds work?", "font": { "size": 16, "weight": "semibold" } },
+///     "header": { "text": "How does syncing work?", "font": { "size": 16, "weight": "semibold" } },
 ///     "initially_expanded": false,
 ///     "items": [
-///       { "type": "image_text_card", "data": { "title": "Refunds land in 5 to 7 days" } },
-///       { "type": "button_row", "data": { "buttons": [{ "title": "Contact support" }] } }
+///       { "type": "image_text_card", "data": { "title": "Your list syncs when you open the app" } },
+///       { "type": "button_row", "data": { "buttons": [{ "title": "Open sync settings" }] } }
 ///     ]
 ///   }
 /// }
@@ -102,13 +102,13 @@ public struct AccordionWidget: WidgetView {
 #Preview("accordion", traits: .sizeThatFitsLayout) {
     AccordionWidget(
         content: AccordionContent(
-            header: TextData(text: "How do refunds work?", font: FontData(size: 16, weight: "semibold")),
+            header: TextData(text: "How does syncing work?", font: FontData(size: 16, weight: "semibold")),
             initiallyExpanded: true,
             items: [
                 AnyWidget(
                     id: "a",
                     type: "image_text_card",
-                    content: ImageTextCardContent(title: TextData(text: "Refunds land in 5 to 7 business days"))
+                    content: ImageTextCardContent(title: TextData(text: "Your list syncs when you open the app"))
                 )
             ]
         ),
