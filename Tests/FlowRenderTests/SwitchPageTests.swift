@@ -428,3 +428,46 @@ extension SwitchPageTests {
         XCTAssertEqual(presenter.activeSheet?.id, "sort_options")
     }
 }
+
+// MARK: - Diagnostics
+
+extension SwitchPageTests {
+
+    func testSupersededSwitchLeavesTheDiagnosticsOfThePageOnScreen() async throws {
+        // A page with a widget type nobody registered, so its decode records a problem.
+        loader.serve("reading_noisy", Data("""
+        { "page": { "id": "reading_noisy", "sections": [ { "id": "sec_rows", "widgets": [
+          { "type": "row", "id": "book_1" }, { "type": "mystery", "id": "odd" }
+        ] } ] } }
+        """.utf8))
+        loader.hold("reading_noisy")
+        let first = Task { try await store.switchPage(to: "reading_noisy") }
+        await waitUntil { self.loader.requests.count == 2 }
+
+        try await store.switchPage(to: "reading_finished")
+        let shown = store.diagnostics
+        let shownEntries = shown.entries.map(\.message)
+
+        // The superseded response decodes after the newer page landed.
+        loader.release("reading_noisy")
+        _ = try? await first.value
+        XCTAssertEqual(store.page?.id, "reading_finished")
+        XCTAssertTrue(store.diagnostics === shown, "the diagnostics belong to the page on screen")
+        XCTAssertEqual(store.diagnostics.entries.map(\.message), shownEntries)
+        XCTAssertFalse(store.diagnostics.entries.contains { $0.kind == .unknownType })
+    }
+
+    func testSwitchThatLandsBringsItsOwnDiagnostics() async throws {
+        loader.serve("reading_noisy", Data("""
+        { "page": { "id": "reading_noisy", "sections": [ { "id": "sec_rows", "widgets": [
+          { "type": "row", "id": "book_1" }, { "type": "mystery", "id": "odd" }
+        ] } ] } }
+        """.utf8))
+        let before = store.diagnostics
+
+        try await store.switchPage(to: "reading_noisy")
+
+        XCTAssertFalse(store.diagnostics === before)
+        XCTAssertTrue(store.diagnostics.entries.contains { $0.kind == .unknownType })
+    }
+}
