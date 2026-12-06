@@ -27,6 +27,8 @@ folds, driven by new optional keys. A payload without them renders as it did in
 - `.flowNavigationPlacement(.systemToolbar)`, a host opt in that maps `nav` onto the
   system toolbar of an enclosing `NavigationStack` instead of drawing `FlowNavBar`.
   Off unless set.
+- `shadow` on a widget layout: one drop shadow behind the finished chrome, never
+  clipped by the corners. Drawn only when present.
 - `thread`, a starter widget: a root widget with replies under it, joined by
   connector lines measured from the rows, with lossy replies four levels deep,
   `collapse_after` and right to left support. See SCHEMA.md.

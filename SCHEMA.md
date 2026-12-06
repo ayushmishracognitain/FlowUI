@@ -186,6 +186,22 @@ that fills a phone does not stretch across a wide container. The cap applies to
 the content and its padding; the background and border follow the capped box,
 which the arrangement centres in the width it offers.
 
+#### `shadow` (since 1.1)
+
+```jsonc
+"layout": {
+  "corner_radius": 18,
+  "shadow": { "color": { "hex": "#0F000000", "dark_hex": "#80000000" }, "radius": 1, "x": 0, "y": 1 }
+}
+```
+
+`shadow` draws one drop shadow behind the widget's finished chrome, after the
+corner clipping, so it follows the rounded shape and is never cut off. Every key
+is optional: `color` defaults to black at 12 percent (8 digit hex is alpha first),
+`radius` (the blur, in points) to 2, and `x` and `y` (the offset) to 0. A `shadow`
+of the wrong type is ignored with a notice and the widget renders without it; a
+layout without the key renders exactly as before.
+
 ## Atoms
 
 These small shapes appear inside widget payloads everywhere.
