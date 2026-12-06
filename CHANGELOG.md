@@ -4,6 +4,36 @@ Flow-UI follows [semantic versioning](https://semver.org). The JSON contract is 
 of the public API: additive schema changes ship in minor versions, and anything that
 would break an existing payload waits for a major.
 
+## Unreleased
+
+Layout that follows the container a page gets, for wider screens, windows and
+folds, driven by new optional keys. A payload without them renders as it did in
+1.0, apart from the background fix below.
+
+### Added
+
+- `min_item_width` on a grid section: the column count follows the width, never
+  below `columns`, and the minimum grows with accessibility text sizes.
+- `max_width` on a widget layout: caps the widget after `width` resolves.
+- `max_content_width` on the page `layout`: a capped, centred content column while
+  the scroll view, backgrounds and sticky bars stay full width.
+- `split` on the page `layout` and `pane` on a section: two panes, each scrolling on
+  its own, from the declared width class on. Where a fold divides the container the
+  panes are its two sides. Any refusal shows the page as one column in document order.
+- `FlowLayoutContext` in the environment (`\.flowLayoutContext`), set by pages,
+  panes, content columns and sheets.
+- `.flowMaxContentWidth(_:)`, a host opt in that caps pages declaring no
+  `max_content_width`. Off unless set.
+- Layout log lines under the `com.flowui` subsystem, `layout` category, on a width
+  class change and on a split decision, and a Layout tab in the debug console with
+  the container, the split, the fold, grid columns and decode notices.
+
+### Fixed
+
+- The background of a widget in a page or sheet bar (header or footer) stopped at a
+  side safe area inset and left an empty column beside a full width bar. It runs
+  under the inset; content stays inside the safe area.
+
 ## 1.0.0 - 2026-08-16
 
 The first Flow-UI release. The complete schema layer with lossy

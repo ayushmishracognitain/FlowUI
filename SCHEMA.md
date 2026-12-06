@@ -183,7 +183,8 @@ container. Fractions inside carousels are what produce peeking cards.
 
 `max_width` caps the widget's width in points after `width` resolves, so a card
 that fills a phone does not stretch across a wide container. The cap applies to
-the content; the background keeps the width the arrangement gives it.
+the content and its padding; the background and border follow the capped box,
+which the arrangement centres in the width it offers.
 
 ## Atoms
 
@@ -331,6 +332,20 @@ Backend `font.size` values scale with the user's text size setting.
    unique within a page.
 5. A malformed element inside a payload array is dropped, not fatal. One bad
    button does not empty a `button_row`.
+
+## Rendering notes (since 1.1)
+
+- Pages and sheets measure the container they get and lay out against it. A host
+  widget can read that container through `@Environment(\.flowLayoutContext)`: its
+  size, width class and pane.
+- Where the system reserves a strip at the side of the screen, the page, the nav
+  bar and the widgets of a bar (page header and footer, sheet header and footer)
+  run their backgrounds under it, so no empty column shows beside them. Content
+  stays inside the safe area, and a widget with a margin or rounded corners keeps
+  its own shape. A phone in portrait has no side strip, so nothing changes there.
+- A host whose backend does not send `max_content_width` yet can give every page
+  that lacks it a capped, centred column with `.flowMaxContentWidth(720)` on the
+  page view. It is off unless set, and a page's own value wins.
 
 ## Compatibility (since 1.1)
 

@@ -7,6 +7,13 @@ import FlowCore
 /// states, backend driven nav bar, sticky or scrolling header and footer bars,
 /// sections in every arrangement, pull to refresh and cursor pagination.
 ///
+/// The page measures its own container and hands it down as
+/// `\.flowLayoutContext`. What it does with the measurement is chosen by the
+/// payload: a page that declares `layout.split` shows two panes once its container
+/// is wide enough, and a page with `max_content_width` (or a host opt in through
+/// `.flowMaxContentWidth(_:)`) caps and centres its content. A page with neither
+/// renders one full width column at every size.
+///
 /// ```swift
 /// let registry = WidgetRegistry()
 /// registry.register(MyCardWidget.self)
@@ -19,7 +26,10 @@ public struct FlowPageView<LoadingView: View>: View {
 
     @State private var dispatcher: ActionDispatcher
     @State private var presenter = FlowPresenter()
+    @State private var layout = FlowLayoutObserver(role: .page)
     @Environment(\.flowTheme) private var theme
+    @Environment(\.flowHostMaxContentWidth) private var hostMaxContentWidth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates a page with a custom loading view. Pass a preconfigured dispatcher
     /// to add host handlers (deeplinks, custom action types); omitting it uses the
@@ -45,6 +55,12 @@ public struct FlowPageView<LoadingView: View>: View {
             content
         }
         .background(theme.defaults.pageBackground)
+        .background { LayoutProbe(observer: layout) }
+        .modifier(LayoutContextInjector(observer: layout))
+        .onChange(of: splitInput, initial: true) { _, input in
+            layout.configure(input)
+            store.layoutObserver = layout
+        }
         .environment(\.flowRegistry, store.registry)
         .environment(\.flowStateStore, store.stateStore)
         .environment(\.flowDispatcher, dispatcher)
@@ -57,7 +73,8 @@ public struct FlowPageView<LoadingView: View>: View {
                 .environment(\.flowActionRelay, relay)
         }
         .overlay(alignment: .bottom) {
-            if let toast = presenter.toast {
+            // A page showing two panes centres the toast over its primary pane instead.
+            if let toast = presenter.toast, !showsPanes {
                 ToastView(toast: toast)
             }
         }
@@ -80,6 +97,19 @@ public struct FlowPageView<LoadingView: View>: View {
                 context: ActionContext(sourceWidgetID: widgetID, pageStore: store, presenter: presenter)
             )
         }
+    }
+
+    /// What the split rule needs from the page on screen. A page without
+    /// `layout.split` always gives `.none`.
+    private var splitInput: SplitInput {
+        SplitInput(page: store.page, isAccessibilityTextSize: dynamicTypeSize.isAccessibilitySize)
+    }
+
+    /// Whether the page shows two panes. Reads the measured traits only for a page
+    /// that declares a split, so no other page re-renders when a threshold is crossed.
+    private var showsPanes: Bool {
+        guard store.page?.layout?.split != nil else { return false }
+        return layout.traits.showsPanes
     }
 
     private var sheetBinding: Binding<SheetModel?> {
@@ -105,8 +135,43 @@ public struct FlowPageView<LoadingView: View>: View {
         }
     }
 
+    /// Every branch that differs from the plain column is chosen by a constant of
+    /// the payload, never by a measurement: `layout.split` first, then the content
+    /// cap. A page with neither always takes `plainColumn`.
     @ViewBuilder
     private func loadedContent(_ page: PageModel) -> some View {
+        if let split = page.layout?.split {
+            if layout.traits.showsPanes {
+                PagePanes(
+                    page: page,
+                    split: split,
+                    toast: presenter.toast,
+                    refreshes: page.refresh?.pullToRefresh ?? false
+                ) { [store] in
+                    await store.refresh()
+                }
+            } else {
+                // Refused or below its width class: exactly the page without `split`.
+                singleColumn(page)
+            }
+        } else {
+            singleColumn(page)
+        }
+    }
+
+    @ViewBuilder
+    private func singleColumn(_ page: PageModel) -> some View {
+        if let cap = FlowLayoutResolver.maxContentWidth(page: page.layout, host: hostMaxContentWidth) {
+            cappedColumn(page, cap: cap)
+        } else {
+            plainColumn(page)
+        }
+    }
+
+    /// One full width column with its bars: the page every payload without a 1.1
+    /// page key gets.
+    @ViewBuilder
+    private func plainColumn(_ page: PageModel) -> some View {
         if let header = page.header, header.sticky {
             bar(header)
         }
@@ -119,18 +184,7 @@ public struct FlowPageView<LoadingView: View>: View {
     private func scrollContent(_ page: PageModel) -> some View {
         ScrollView {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                if let header = page.header, !header.sticky {
-                    bar(header)
-                }
-                ForEach(page.sections) { section in
-                    SectionRenderer(section)
-                }
-                if let footer = page.footer, !footer.sticky {
-                    bar(footer)
-                }
-                if page.pagination?.hasMore == true {
-                    paginationSentinel
-                }
+                scrollRows(page)
             }
         }
         .flowIfRefreshable(page.refresh?.pullToRefresh ?? false) { [store] in
@@ -138,12 +192,50 @@ public struct FlowPageView<LoadingView: View>: View {
         }
     }
 
-    private func bar(_ bar: PageBar) -> some View {
-        VStack(spacing: 0) {
-            ForEach(bar.widgets) { widget in
-                WidgetRowView(widget)
+    /// `max_content_width`: the scroll view stays full width, so backgrounds,
+    /// indicators and gestures run edge to edge, while a column inside it is capped
+    /// and centred. Sticky bar content follows the column.
+    @ViewBuilder
+    private func cappedColumn(_ page: PageModel, cap: CGFloat) -> some View {
+        if let header = page.header, header.sticky {
+            bar(header, contentCap: cap)
+        }
+        ScrollView {
+            LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                scrollRows(page)
+            }
+            .frame(maxWidth: cap)
+            .frame(maxWidth: .infinity)
+            .transformEnvironment(\.flowLayoutContext) { context in
+                context = FlowLayoutResolver.contentColumnContext(context, maxContentWidth: cap)
             }
         }
+        .flowIfRefreshable(page.refresh?.pullToRefresh ?? false) { [store] in
+            await store.refresh()
+        }
+        if let footer = page.footer, footer.sticky {
+            bar(footer, contentCap: cap)
+        }
+    }
+
+    @ViewBuilder
+    private func scrollRows(_ page: PageModel) -> some View {
+        if let header = page.header, !header.sticky {
+            bar(header)
+        }
+        ForEach(page.sections) { section in
+            SectionRenderer(section)
+        }
+        if let footer = page.footer, !footer.sticky {
+            bar(footer)
+        }
+        if page.pagination?.hasMore == true {
+            paginationSentinel
+        }
+    }
+
+    private func bar(_ bar: PageBar, contentCap: CGFloat? = nil) -> some View {
+        PageBarStack(bar: bar, contentCap: contentCap)
     }
 
     private var paginationSentinel: some View {
@@ -163,7 +255,8 @@ public extension FlowPageView where LoadingView == DefaultPageSkeleton {
     }
 }
 
-private extension View {
+extension View {
+    /// Adds pull to refresh only when the page enables it.
     @ViewBuilder
     func flowIfRefreshable(_ enabled: Bool, action: @escaping @Sendable () async -> Void) -> some View {
         if enabled {

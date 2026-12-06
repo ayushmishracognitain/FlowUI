@@ -6,19 +6,57 @@ import FlowCore
 /// This one modifier is the whole chrome story: instead of widgets styling their
 /// own containers, the backend describes spacing, fill, shape and stroke, and the
 /// renderer applies it uniformly. The order is fixed, inside out:
-/// padding, background and gradient, corner clipping, border, margin.
+/// padding, width, background and gradient, corner clipping, border, margin.
+///
+/// A widget that declares `max_width`, and a widget in a bar of a page with a
+/// content column, take their own branch. Every other widget takes the first
+/// one, which is the same chain of modifiers for every payload.
 public struct WidgetLayoutModifier: ViewModifier {
     private let layout: WidgetLayout
     @Environment(\.flowTheme) private var theme
+    @Environment(\.flowBarChrome) private var barChrome
 
     public init(layout: WidgetLayout) {
         self.layout = layout
     }
 
     public func body(content: Content) -> some View {
+        if let maxWidth = layout.maxWidth {
+            cappedChrome(content, maxWidth: CGFloat(maxWidth))
+        } else if let barCap = barChrome.contentCap {
+            barCappedChrome(content, cap: barCap)
+        } else {
+            content
+                .padding((layout.padding ?? .zero).edgeInsets)
+                .modifier(WidgetWidthModifier(width: layout.width))
+                .background { backgroundFill }
+                .flowClipped(when: isRounded, to: clipShape)
+                .overlay { borderOverlay }
+                .padding((layout.margin ?? .zero).edgeInsets)
+        }
+    }
+
+    /// `max_width`: the content and its padding are capped after the width step,
+    /// and the background and border follow the capped box. The arrangement
+    /// centres the box in the width it offers, and the tap area stays the box.
+    private func cappedChrome(_ content: Content, maxWidth: CGFloat) -> some View {
+        let cap = min(maxWidth, barChrome.contentCap ?? maxWidth)
+        return content
+            .padding((layout.padding ?? .zero).edgeInsets)
+            .modifier(CappedWidgetWidthModifier(width: layout.width, maxWidth: cap))
+            .background { backgroundFill }
+            .flowClipped(when: isRounded, to: clipShape)
+            .overlay { borderOverlay }
+            .padding((layout.margin ?? .zero).edgeInsets)
+    }
+
+    /// A bar of a page with a content column: the content follows the column
+    /// while a background that filled the bar keeps filling it.
+    private func barCappedChrome(_ content: Content, cap: CGFloat) -> some View {
         content
             .padding((layout.padding ?? .zero).edgeInsets)
             .modifier(WidgetWidthModifier(width: layout.width))
+            .modifier(BarContentCapModifier(cap: cap))
             .background { backgroundFill }
             .flowClipped(when: isRounded, to: clipShape)
             .overlay { borderOverlay }
@@ -39,7 +77,10 @@ public struct WidgetLayoutModifier: ViewModifier {
         UnevenRoundedRectangle(cornerRadii: cornerRadii)
     }
 
-    @ViewBuilder
+    /// The fill behind the widget. Inside a bar it extends under a side safe area
+    /// inset where the widget meets one, so a full width bar has no empty column
+    /// beside it; elsewhere, and wherever there is no side inset, it covers exactly
+    /// the widget.
     private var backgroundFill: some View {
         ZStack {
             if let background = theme.color(layout.background) {
@@ -49,6 +90,7 @@ public struct WidgetLayoutModifier: ViewModifier {
                 FlowGradient.linear(gradient, theme: theme)
             }
         }
+        .ignoresSafeArea(.container, edges: barChrome.backgroundBleed)
     }
 
     @ViewBuilder
@@ -64,11 +106,8 @@ public struct WidgetLayoutModifier: ViewModifier {
     }
 }
 
-/// Applies the backend's declared `width` wherever the widget sits.
-///
-/// Only `fill` used to be honoured here, with `hug` and fractions implemented
-/// solely for carousel items. A `"width": 0.5` in a vertical or grid section was
-/// accepted by the decoder, documented as valid, and then silently ignored.
+/// Applies the backend's declared `width` in every arrangement, so a fraction
+/// means the same share of the container in a list, a grid or a carousel.
 private struct WidgetWidthModifier: ViewModifier {
     let width: WidgetWidth?
 
@@ -84,6 +123,74 @@ private struct WidgetWidthModifier: ViewModifier {
             // `hug` is the natural SwiftUI behaviour: let the content decide.
             content
         }
+    }
+}
+
+/// Applies `width`, then caps the result at `maxWidth`.
+///
+/// A fraction is capped inside its own measurement, because a fraction sizes
+/// itself against the container and would otherwise overflow a frame around it.
+private struct CappedWidgetWidthModifier: ViewModifier {
+    let width: WidgetWidth?
+    let maxWidth: CGFloat
+
+    func body(content: Content) -> some View {
+        switch width {
+        case .fill:
+            content
+                .frame(maxWidth: .infinity)
+                .frame(maxWidth: maxWidth)
+        case .fraction(let fraction):
+            content.containerRelativeFrame(.horizontal) { length, _ in
+                FlowLayoutResolver.cappedWidth(resolved: length * fraction, maxWidth: maxWidth) ?? length * fraction
+            }
+        case .hug, nil:
+            content.frame(maxWidth: maxWidth)
+        }
+    }
+}
+
+/// Caps bar content at the page's content column.
+private struct BarContentCapModifier: ViewModifier {
+    let cap: CGFloat
+
+    func body(content: Content) -> some View {
+        BarContentCapLayout(cap: cap) {
+            content
+        }
+    }
+}
+
+/// Offers its content at most `cap` points and centres it.
+///
+/// Content that takes all it is offered, such as a full width title with a
+/// gradient behind it, keeps the full width for its box, so the background behind
+/// it still runs edge to edge while the content stays in the column. Content that
+/// hugs keeps its own size, so a small chip does not grow a full width background.
+private struct BarContentCapLayout: Layout {
+    let cap: CGFloat
+
+    /// Content within half a point of the offered width counts as taking all of it.
+    private static let tolerance: CGFloat = 0.5
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let offered = proposal.width.map { min($0, cap) }
+        let size = child.sizeThatFits(ProposedViewSize(width: offered, height: proposal.height))
+        guard let width = proposal.width, width.isFinite, width > cap,
+              size.width >= cap - Self.tolerance else {
+            return size
+        }
+        return CGSize(width: width, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let child = subviews.first else { return }
+        child.place(
+            at: CGPoint(x: bounds.midX, y: bounds.midY),
+            anchor: .center,
+            proposal: ProposedViewSize(width: min(bounds.width, cap), height: bounds.height)
+        )
     }
 }
 
