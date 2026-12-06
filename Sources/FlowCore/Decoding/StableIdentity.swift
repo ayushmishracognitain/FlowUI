@@ -155,3 +155,125 @@ public extension PageModel {
         }
     }
 }
+
+package extension PageModel {
+    /// Applies `mutation`, then makes section and widget ids unique again,
+    /// renaming only what the mutation brought in.
+    ///
+    /// The page the mutation lands on already has unique ids, and state, scroll
+    /// position and pending mutations are attached to them, so everything that
+    /// was on the page before keeps its id and an incoming section or widget that
+    /// collides with it takes the suffix. That holds wherever the incoming ones sit:
+    /// `prepend_sections` puts them first, so ids are claimed by what was on the
+    /// page first and by what came in after, not in document order. A whole new
+    /// page from `replace_page` has nothing to keep and is claimed in document
+    /// order, and a removal brings nothing in.
+    mutating func apply(_ mutation: PageMutation, recordingTo diagnostics: DecodeDiagnostics?) {
+        let incomingSections: Range<Int>
+        var incomingSlots: Set<WidgetSlot> = []
+        switch mutation {
+        case .replacePage:
+            apply(mutation)
+            makeSectionIdentifiersUnique(recordingTo: diagnostics)
+            makeWidgetIdentifiersUnique(recordingTo: diagnostics)
+            return
+        case .removeWidget:
+            apply(mutation)
+            return
+        case .appendSections(let newSections):
+            incomingSections = sections.count..<(sections.count + newSections.count)
+        case .prependSections(let newSections):
+            incomingSections = 0..<newSections.count
+        case .replaceWidget(let id, _):
+            incomingSections = 0..<0
+            incomingSlots = Set(widgetSlots.filter { self[$0].id == id })
+        }
+        apply(mutation)
+        claimIdentifiers(incomingSections: incomingSections, incomingSlots: incomingSlots, recordingTo: diagnostics)
+    }
+}
+
+/// Where one widget sits on a page, in the terms `makeWidgetIdentifiersUnique` walks it.
+private enum WidgetSlot: Hashable {
+    case header(Int)
+    case sectionHeader(Int)
+    case section(Int, Int)
+    case footer(Int)
+
+    /// The section the slot belongs to, `nil` for the page header and footer.
+    var sectionIndex: Int? {
+        switch self {
+        case .sectionHeader(let section), .section(let section, _): section
+        case .header, .footer: nil
+        }
+    }
+
+    /// The path a duplicate is reported under, the same one a decode reports.
+    var path: String {
+        switch self {
+        case .header(let index): "header.widgets.\(index)"
+        case .sectionHeader(let section): "sections.\(section).header"
+        case .section(let section, let index): "sections.\(section).widgets.\(index)"
+        case .footer(let index): "footer.widgets.\(index)"
+        }
+    }
+}
+
+private extension PageModel {
+    /// Every widget slot in document order: page header, each section's header and
+    /// widgets, page footer.
+    var widgetSlots: [WidgetSlot] {
+        var slots = (header?.widgets.indices).map { $0.map(WidgetSlot.header) } ?? []
+        for section in sections.indices {
+            if sections[section].header != nil {
+                slots.append(.sectionHeader(section))
+            }
+            slots += sections[section].widgets.indices.map { WidgetSlot.section(section, $0) }
+        }
+        slots += (footer?.widgets.indices).map { $0.map(WidgetSlot.footer) } ?? []
+        return slots
+    }
+
+    subscript(slot: WidgetSlot) -> AnyWidget {
+        get {
+            switch slot {
+            case .header(let index): header!.widgets[index]
+            case .sectionHeader(let section): sections[section].header!
+            case .section(let section, let index): sections[section].widgets[index]
+            case .footer(let index): footer!.widgets[index]
+            }
+        }
+        set {
+            switch slot {
+            case .header(let index): header!.widgets[index] = newValue
+            case .sectionHeader(let section): sections[section].header = newValue
+            case .section(let section, let index): sections[section].widgets[index] = newValue
+            case .footer(let index): footer!.widgets[index] = newValue
+            }
+        }
+    }
+
+    /// Claims the ids of what was on the page first, in document order, then the
+    /// ids of what came in, so only incoming sections and widgets are renamed.
+    mutating func claimIdentifiers(
+        incomingSections: Range<Int>,
+        incomingSlots: Set<WidgetSlot>,
+        recordingTo diagnostics: DecodeDiagnostics?
+    ) {
+        let isIncomingSection = { (index: Int) in incomingSections.contains(index) }
+        var sectionDeduplicator = SectionIdentifierDeduplicator(diagnostics: diagnostics)
+        let keptSections = sections.indices.filter { !isIncomingSection($0) }
+        for index in keptSections + sections.indices.filter(isIncomingSection) {
+            sections[index].id = sectionDeduplicator.claim(sections[index].id, at: "sections.\(index)")
+        }
+
+        let isIncomingSlot = { (slot: WidgetSlot) in
+            incomingSlots.contains(slot) || slot.sectionIndex.map(isIncomingSection) == true
+        }
+        let slots = widgetSlots
+        var widgetDeduplicator = WidgetIdentifierDeduplicator(diagnostics: diagnostics)
+        for slot in slots.filter({ !isIncomingSlot($0) }) + slots.filter(isIncomingSlot) {
+            self[slot].id = widgetDeduplicator.claim(self[slot].id, type: self[slot].type, at: slot.path)
+        }
+    }
+}

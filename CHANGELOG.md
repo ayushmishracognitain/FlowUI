@@ -34,6 +34,7 @@ folds, driven by new optional keys. A payload without them renders as it did in
   `ActionContext.sourceSheetID` names the sheet.
 - `shadow` on a widget layout: one drop shadow behind the finished chrome, never
   clipped by the corners. Drawn only when present.
+- `FlowWidgets.firstRelease`, the eight starter widget types 1.0.0 shipped.
 - `thread`, a starter widget: a root widget with replies under it, joined by
   connector lines measured from the rows, with lossy replies four levels deep,
   rows that open and close like an accordion, `collapse_after` and right to left
@@ -44,13 +45,24 @@ folds, driven by new optional keys. A payload without them renders as it did in
 
 ### Changed
 
-- Section ids that repeat inside one page, or across pages merged by pagination, are
-  made unique: the later section becomes `id#2`. Sections already on screen keep their
-  ids. In 1.0 such a page had two sections with one identity, which SwiftUI cannot
+- Section ids that repeat inside one page, across pages merged by pagination, or
+  between a page and the sections an `api` mutation adds, are made unique: the later
+  section becomes `id#2`, and a widget id that a mutation repeats is renamed the same
+  way. Sections and widgets already on screen keep their ids, also when
+  `prepend_sections` puts the new ones first. In 1.0 such a page had two sections with one identity, which SwiftUI cannot
   render reliably; a host that keys analytics by section id sees the new suffix.
 - `FlowWidgets.register(on:)` leaves a host's own `thread` widget in place when the
-  host registered it first. The eight 1.0 starters keep the 1.0 rule: last
-  registration wins.
+  host registered it first, and does the same for every starter added later. The
+  eight 1.0 starters keep the 1.0 rule: last registration wins. `FlowWidgets.all`
+  holds every starter, the later ones included, so registering it directly
+  replaces a host's `thread`; `register(on:)` is the way that keeps it.
+- The texts FlowUI shows on its own in this release are localizable: the
+  `switch_page` failure toast (`SwitchPageActionHandler.failureMessage`), the
+  accessibility label of the switch indicator, and the `thread` defaults for
+  `more_title` and `level_hint`. They come from `Localizable.strings` tables in the
+  FlowRender and FlowWidgets bundles, English by default (`defaultLocalization` is
+  `en`). A `more_title` or `level_hint` in the payload still wins. No 1.0 text
+  changed.
 - The package depends on `swift-docc-plugin` so `swift package generate-documentation`
   works. It is a build tool plugin and adds no code to an app.
 

@@ -1,0 +1,5 @@
+/* Default text of the thread row that reveals hidden replies. {count} is replaced with the number of hidden replies; keep it as is. */
+"Show {count} more" = "Show {count} more";
+
+/* Default accessibility label of the container around a thread reply. {level} is replaced with the reply's depth, 1 for a direct reply; keep it as is. */
+"Reply, level {level}" = "Reply, level {level}";

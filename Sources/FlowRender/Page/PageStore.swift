@@ -99,11 +99,11 @@ public final class PageStore {
     public func switchPage(to newPageID: String) async throws {
         let request = makeRequest(kind: .initial, pageID: newPageID)
         do {
-            try await runFetch(request, isSwitch: true) { [weak self] page in
+            try await runFetch(request, isSwitch: true) { [weak self] decoded in
                 guard let self else { return }
                 self.stateStore.reset()
                 self.currentPageID = newPageID
-                self.show(page)
+                self.show(decoded)
             }
         } catch is CancellationError {
             throw CancellationError()
@@ -131,7 +131,7 @@ public final class PageStore {
             do {
                 let next = try await self.decodePage(from: try await self.loader.loadPage(request))
                 guard !Task.isCancelled else { return }
-                self.appendNextPage(next, requestedWith: postback)
+                self.appendNextPage(next.page, diagnostics: next.diagnostics, requestedWith: postback)
             } catch {
                 // A failed pagination fetch should not blank a healthy page.
                 // The sentinel stays visible and the next appearance retries.
@@ -150,11 +150,19 @@ public final class PageStore {
     /// match the page on screen is dropped. Sections and widgets already on
     /// screen keep their ids; only incoming ones are renamed on a collision, so the
     /// state attached to what is on screen stays attached.
-    private func appendNextPage(_ next: PageModel, requestedWith postback: JSONValue?) {
+    ///
+    /// The response's diagnostics become the store's only when it is merged, and
+    /// the renames of the merge are recorded into them.
+    private func appendNextPage(
+        _ next: PageModel,
+        diagnostics nextDiagnostics: DecodeDiagnostics,
+        requestedWith postback: JSONValue?
+    ) {
         guard case .loaded(var current) = state else { return }
         // The page was replaced wholesale while this fetch was in flight, so the
         // cursor this response answers does not describe what is on screen.
         guard current.pagination?.postback == postback else { return }
+        diagnostics = nextDiagnostics
 
         current.sections.append(contentsOf: next.sections)
         current.pagination = next.pagination
@@ -186,6 +194,14 @@ public final class PageStore {
 
     // MARK: - Mutations
 
+    /// Applies a mutation to the page on screen.
+    ///
+    /// Every mutation goes through here, so this is where ids are made unique
+    /// again: sections and widgets already on screen keep their ids, and an
+    /// incoming one that collides with them, or with another incoming one, is
+    /// renamed and recorded in `diagnostics`. Two `append_sections` or
+    /// `prepend_sections` mutations whose sections carry no id therefore show two
+    /// sections, not one id twice.
     public func apply(_ mutation: PageMutation) {
         guard case .loaded(var page) = state else {
             if case .replacePage(let newPage) = mutation {
@@ -193,7 +209,7 @@ public final class PageStore {
             }
             return
         }
-        page.apply(mutation)
+        page.apply(mutation, recordingTo: diagnostics)
         state = .loaded(page)
     }
 
@@ -203,8 +219,8 @@ public final class PageStore {
     /// flight. A failure replaces the content with the error state.
     private func fetch(kind: PageRequest.Kind) async {
         do {
-            try await runFetch(makeRequest(kind: kind), isSwitch: false) { [weak self] page in
-                self?.show(page)
+            try await runFetch(makeRequest(kind: kind), isSwitch: false) { [weak self] decoded in
+                self?.show(decoded)
             }
         } catch is CancellationError {
             // Superseded by a newer request; the newer one owns the state.
@@ -213,8 +229,8 @@ public final class PageStore {
         }
     }
 
-    /// Loads and decodes one page, then hands it to `onLoaded`, cancelling any
-    /// fetch or pagination already in flight.
+    /// Loads and decodes one page, then hands it to `onLoaded` with its
+    /// diagnostics, cancelling any fetch or pagination already in flight.
     ///
     /// Without the cancellation two rapid requests race and whichever response
     /// lands last wins, regardless of which was asked for last. A fetch that was
@@ -222,14 +238,14 @@ public final class PageStore {
     private func runFetch(
         _ request: PageRequest,
         isSwitch: Bool,
-        onLoaded: @escaping @MainActor (PageModel) -> Void
+        onLoaded: @escaping @MainActor (DecodedPage) -> Void
     ) async throws {
         let task = Task { [weak self] in
             guard let self else { throw CancellationError() }
             let data = try await self.loader.loadPage(request)
-            let page = try await self.decodePage(from: data)
+            let decoded = try await self.decodePage(from: data)
             try Task.checkCancellation()
-            onLoaded(page)
+            onLoaded(decoded)
         }
         fetchTask?.cancel()
         pageTask?.cancel()
@@ -250,8 +266,12 @@ public final class PageStore {
         }
     }
 
-    private func show(_ page: PageModel) {
-        state = page.allWidgets.isEmpty ? .empty : .loaded(page)
+    /// Shows a decoded page together with its diagnostics. Both change here and
+    /// nowhere earlier, so a fetch that is superseded, cancelled or fails leaves
+    /// the diagnostics of the page still on screen.
+    private func show(_ decoded: DecodedPage) {
+        diagnostics = decoded.diagnostics
+        state = decoded.page.allWidgets.isEmpty ? .empty : .loaded(decoded.page)
     }
 
     /// Builds a request that tells the loader what this client can render.
@@ -267,7 +287,16 @@ public final class PageStore {
         )
     }
 
-    private func decodePage(from data: Data) async throws -> PageModel {
+    /// A page fresh from the decoder with the problems found while decoding it.
+    private struct DecodedPage {
+        var page: PageModel
+        var diagnostics: DecodeDiagnostics
+    }
+
+    /// Decodes a page response off the main actor into fresh diagnostics. The
+    /// store's own `diagnostics` stay as they are: the caller assigns the new ones
+    /// when, and only if, the page is shown.
+    private func decodePage(from data: Data) async throws -> DecodedPage {
         let freshDiagnostics = DecodeDiagnostics()
         let registry = registry
         let page = try await Task.detached(priority: .userInitiated) {
@@ -275,8 +304,7 @@ public final class PageStore {
                 .decode(PageResponse.self, from: data)
                 .page
         }.value
-        diagnostics = freshDiagnostics
-        return page
+        return DecodedPage(page: page, diagnostics: freshDiagnostics)
     }
 
     private func friendlyMessage(for error: Error) -> String {

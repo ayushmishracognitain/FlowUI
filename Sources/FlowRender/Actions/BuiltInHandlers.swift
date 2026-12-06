@@ -63,8 +63,16 @@ public struct RefreshPageActionHandler: ActionHandler {
 /// An action without a usable `page_id` does nothing. Debug builds log it under
 /// the `com.flowui` subsystem, `actions` category.
 public struct SwitchPageActionHandler: ActionHandler {
-    /// The toast shown when the new page could not be loaded.
-    public static let failureMessage = "Could not load this view. Try again."
+    /// The toast shown when the new page could not be loaded: "Could not load
+    /// this view. Try again." in English, or its translation from the framework's
+    /// strings table where one exists for the user's language.
+    public static var failureMessage: String {
+        String(
+            localized: "Could not load this view. Try again.",
+            bundle: .module,
+            comment: "Toast shown when a switch_page action could not load the new page."
+        )
+    }
 
     private let report: @MainActor (String) -> Void
 

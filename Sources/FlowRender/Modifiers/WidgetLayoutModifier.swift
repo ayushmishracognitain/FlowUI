@@ -8,9 +8,10 @@ import FlowCore
 /// renderer applies it uniformly. The order is fixed, inside out:
 /// padding, width, background and gradient, corner clipping, border, margin.
 ///
-/// A widget that declares `max_width`, and a widget in a bar of a page with a
-/// content column, take their own branch. Every other widget takes the first
-/// one, which is the same chain of modifiers for every payload.
+/// Every widget takes the same chain of modifiers. Only the width step differs:
+/// `WidgetWidthStep` picks it from `max_width` and from a bar of a page with a
+/// content column, and a widget with neither takes the plain `width` step, which
+/// is the 1.0 chain for every payload.
 public struct WidgetLayoutModifier: ViewModifier {
     private let layout: WidgetLayout
     @Environment(\.flowTheme) private var theme
@@ -21,44 +22,12 @@ public struct WidgetLayoutModifier: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        if let maxWidth = layout.maxWidth {
-            cappedChrome(content, maxWidth: CGFloat(maxWidth))
-        } else if let barCap = barChrome.contentCap {
-            barCappedChrome(content, cap: barCap)
-        } else {
-            content
-                .padding((layout.padding ?? .zero).edgeInsets)
-                .modifier(WidgetWidthModifier(width: layout.width))
-                .background { backgroundFill }
-                .flowClipped(when: isRounded, to: clipShape)
-                .overlay { borderOverlay }
-                .modifier(WidgetShadowModifier(shadow: layout.shadow))
-                .padding((layout.margin ?? .zero).edgeInsets)
-        }
-    }
-
-    /// `max_width`: the content and its padding are capped after the width step,
-    /// and the background and border follow the capped box. The arrangement
-    /// centres the box in the width it offers, and the tap area stays the box.
-    private func cappedChrome(_ content: Content, maxWidth: CGFloat) -> some View {
-        let cap = min(maxWidth, barChrome.contentCap ?? maxWidth)
-        return content
-            .padding((layout.padding ?? .zero).edgeInsets)
-            .modifier(CappedWidgetWidthModifier(width: layout.width, maxWidth: cap))
-            .background { backgroundFill }
-            .flowClipped(when: isRounded, to: clipShape)
-            .overlay { borderOverlay }
-            .modifier(WidgetShadowModifier(shadow: layout.shadow))
-            .padding((layout.margin ?? .zero).edgeInsets)
-    }
-
-    /// A bar of a page with a content column: the content follows the column
-    /// while a background that filled the bar keeps filling it.
-    private func barCappedChrome(_ content: Content, cap: CGFloat) -> some View {
         content
             .padding((layout.padding ?? .zero).edgeInsets)
-            .modifier(WidgetWidthModifier(width: layout.width))
-            .modifier(BarContentCapModifier(cap: cap))
+            .modifier(WidgetWidthStepModifier(
+                step: WidgetWidthStep(maxWidth: layout.maxWidth, barContentCap: barChrome.contentCap),
+                width: layout.width
+            ))
             .background { backgroundFill }
             .flowClipped(when: isRounded, to: clipShape)
             .overlay { borderOverlay }
@@ -105,6 +74,54 @@ public struct WidgetLayoutModifier: ViewModifier {
             } else {
                 clipShape.strokeBorder(color, lineWidth: width)
             }
+        }
+    }
+}
+
+/// The one step of the widget chrome that differs between widgets: how the
+/// padded content takes its width.
+enum WidgetWidthStep: Equatable {
+    /// `width` alone, as in 1.0: a widget without `max_width` outside a capped bar.
+    case plain
+    /// `max_width`: the content and its padding are capped after `width`, and the
+    /// background and border follow the capped box. The arrangement centres the
+    /// box in the width it offers, and the tap area stays the box. Inside a capped
+    /// bar the smaller of the two caps applies.
+    case capped(CGFloat)
+    /// A bar of a page with a content column: the content follows the column
+    /// while a background that filled the bar keeps filling it.
+    case barCapped(CGFloat)
+
+    /// The step for a widget's `max_width` and the content cap of the bar it
+    /// sits in, `nil` outside a capped bar.
+    init(maxWidth: Double?, barContentCap: CGFloat?) {
+        if let maxWidth {
+            let cap = CGFloat(maxWidth)
+            self = .capped(min(cap, barContentCap ?? cap))
+        } else if let barContentCap {
+            self = .barCapped(barContentCap)
+        } else {
+            self = .plain
+        }
+    }
+}
+
+/// Applies a `WidgetWidthStep`. The plain step is `WidgetWidthModifier` and
+/// nothing else.
+private struct WidgetWidthStepModifier: ViewModifier {
+    let step: WidgetWidthStep
+    let width: WidgetWidth?
+
+    func body(content: Content) -> some View {
+        switch step {
+        case .plain:
+            content.modifier(WidgetWidthModifier(width: width))
+        case .capped(let maxWidth):
+            content.modifier(CappedWidgetWidthModifier(width: width, maxWidth: maxWidth))
+        case .barCapped(let cap):
+            content
+                .modifier(WidgetWidthModifier(width: width))
+                .modifier(BarContentCapModifier(cap: cap))
         }
     }
 }

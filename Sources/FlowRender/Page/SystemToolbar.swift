@@ -88,32 +88,65 @@ struct NavToolbarItem: Equatable, Sendable {
 
 /// Maps a page's `nav` onto the host's navigation container: navigation title and
 /// subtitle, inline title display on iOS, leading and trailing toolbar items, and
-/// the toolbar background. With a `nil` nav it leaves the content untouched.
+/// the toolbar background.
+///
+/// Under `.page` placement it leaves the content untouched. Under
+/// `.systemToolbar` the content gets one `background` whose structure never
+/// depends on the nav: every navigation modifier sits on a zero size carrier view
+/// inside it, and navigation titles, toolbar items and toolbar backgrounds reach
+/// the navigation container from there as they do from the content itself. A
+/// page that gains or loses its nav, through a load, a `switch_page` or a
+/// `replace_page`, therefore keeps its scroll position, its widget state and the
+/// identity of every row. A nav without a title, and a page without a nav, set
+/// no title at all, so a title the host gives the page stays.
 struct SystemToolbarModifier: ViewModifier {
+    /// Whether the page hands its nav to the system toolbar. A constant of the
+    /// host's placement, never of the page.
+    let isEnabled: Bool
+    let nav: NavModel?
+    let relay: FlowActionRelay
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.background {
+                SystemNavCarrier(nav: nav, relay: relay)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// The zero size view that carries a nav's title, toolbar items and toolbar
+/// background to the navigation container. Without a nav it carries nothing.
+private struct SystemNavCarrier: View {
     let nav: NavModel?
     let relay: FlowActionRelay
     @Environment(\.flowTheme) private var theme
 
-    func body(content: Content) -> some View {
-        if let nav {
-            let items = NavToolbarItem.items(for: nav)
-            content
-                .modifier(NavTitleModifier(
-                    title: NavToolbarItem.text(nav.title),
-                    subtitle: NavToolbarItem.text(nav.subtitle)
-                ))
-                .toolbar {
-                    ToolbarItemGroup(placement: Self.leadingPlacement) {
-                        buttons(items.filter { $0.role == .leading })
-                    }
-                    ToolbarItemGroup(placement: Self.trailingPlacement) {
-                        buttons(items.filter { $0.role == .trailing })
-                    }
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+            .background {
+                if let nav {
+                    let items = NavToolbarItem.items(for: nav)
+                    Color.clear
+                        .modifier(NavTitleModifier(
+                            title: NavToolbarItem.text(nav.title),
+                            subtitle: NavToolbarItem.text(nav.subtitle)
+                        ))
+                        .toolbar {
+                            ToolbarItemGroup(placement: Self.leadingPlacement) {
+                                buttons(items.filter { $0.role == .leading })
+                            }
+                            ToolbarItemGroup(placement: Self.trailingPlacement) {
+                                buttons(items.filter { $0.role == .trailing })
+                            }
+                        }
+                        .modifier(ToolbarBackgroundModifier(color: theme.color(nav.backgroundColor)))
                 }
-                .modifier(ToolbarBackgroundModifier(color: theme.color(nav.backgroundColor)))
-        } else {
-            content
-        }
+            }
     }
 
     private func buttons(_ items: [NavToolbarItem]) -> some View {

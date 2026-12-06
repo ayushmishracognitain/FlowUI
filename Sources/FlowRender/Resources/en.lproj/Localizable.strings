@@ -1,0 +1,5 @@
+/* Toast shown when a switch_page action could not load the new page. */
+"Could not load this view. Try again." = "Could not load this view. Try again.";
+
+/* Accessibility label of the small spinner shown while a switch_page action loads the new page. */
+"Loading" = "Loading";

@@ -32,7 +32,8 @@ struct FoldRegion: Equatable, Sendable {
 enum FoldRegionReader {
     /// The widest region in points that is accepted as a fold; anything wider is not a hinge.
     static let maximumFoldWidth: CGFloat = 80
-    /// The share of the container height a region has to span to count as a fold.
+    /// The share of the container height a region has to cover, where the two
+    /// overlap, to count as a fold.
     static let minimumHeightShare: CGFloat = 0.9
     /// Slack in points for frames that land a fraction of a point outside the container.
     private static let tolerance: CGFloat = 0.5
@@ -63,8 +64,15 @@ enum FoldRegionReader {
     /// The coordinate space the platform reports the frame in is not settled, so
     /// both are tried: the frame as it is, then the frame shifted by the
     /// container's global origin. A region is kept only when it is active, lies
-    /// inside the container, spans at least 90 percent of its height and is at most
-    /// 80 points wide. Anything else means "no fold", which lays panes out by their
+    /// inside the container horizontally, is at most 80 points wide, and covers at
+    /// least 90 percent of the container's height where the two overlap.
+    ///
+    /// The region spans the whole display, while a page container usually starts
+    /// below a navigation bar and ends above a bottom inset, so the region may
+    /// reach past the container at the top, the bottom or both. Only the part
+    /// inside the container's vertical range counts. When the frame passes in both
+    /// spaces, the one that covers more of the container wins, and the frame as it
+    /// is wins a tie. Anything else means "no fold", which lays panes out by their
     /// fraction instead of around a misplaced gap.
     static func normalized(
         _ raw: FoldRegionFrame?,
@@ -72,28 +80,41 @@ enum FoldRegionReader {
         containerOriginInGlobal origin: CGPoint
     ) -> FoldRegion? {
         guard let raw, raw.isActive else { return nil }
-        if let local = plausibleFold(raw, in: containerSize) {
-            return local
-        }
-        guard origin.x.isFinite, origin.y.isFinite else { return nil }
-        let shifted = FoldRegionFrame(
-            minX: raw.minX - origin.x,
-            maxX: raw.maxX - origin.x,
-            minY: raw.minY - origin.y,
-            maxY: raw.maxY - origin.y,
-            isActive: raw.isActive
+        let local = plausibleFold(raw, in: containerSize)
+        guard origin.x.isFinite, origin.y.isFinite else { return local?.fold }
+        let shifted = plausibleFold(
+            FoldRegionFrame(
+                minX: raw.minX - origin.x,
+                maxX: raw.maxX - origin.x,
+                minY: raw.minY - origin.y,
+                maxY: raw.maxY - origin.y,
+                isActive: raw.isActive
+            ),
+            in: containerSize
         )
-        return plausibleFold(shifted, in: containerSize)
+        guard let shifted else { return local?.fold }
+        guard let local, local.coveredHeight >= shifted.coveredHeight else { return shifted.fold }
+        return local.fold
     }
 
-    private static func plausibleFold(_ frame: FoldRegionFrame, in size: CGSize) -> FoldRegion? {
+    /// A fold that passed the checks, with how much of the container's height the
+    /// region covers, so two readings of one frame can be compared.
+    private struct Candidate {
+        var fold: FoldRegion
+        var coveredHeight: CGFloat
+    }
+
+    private static func plausibleFold(_ frame: FoldRegionFrame, in size: CGSize) -> Candidate? {
         let values = [frame.minX, frame.maxX, frame.minY, frame.maxY, size.width, size.height]
         guard values.allSatisfy(\.isFinite), size.width > 0, size.height > 0 else { return nil }
         let width = frame.maxX - frame.minX
-        let height = frame.maxY - frame.minY
-        guard width >= 0, width <= maximumFoldWidth, height >= size.height * minimumHeightShare else { return nil }
-        guard frame.minX >= -tolerance, frame.maxX <= size.width + tolerance,
-              frame.minY >= -tolerance, frame.maxY <= size.height + tolerance else { return nil }
-        return FoldRegion(minX: max(frame.minX, 0), maxX: min(frame.maxX, size.width))
+        guard width >= 0, width <= maximumFoldWidth else { return nil }
+        guard frame.minX >= -tolerance, frame.maxX <= size.width + tolerance else { return nil }
+        let coveredHeight = min(frame.maxY, size.height) - max(frame.minY, 0)
+        guard coveredHeight >= size.height * minimumHeightShare else { return nil }
+        return Candidate(
+            fold: FoldRegion(minX: max(frame.minX, 0), maxX: min(frame.maxX, size.width)),
+            coveredHeight: coveredHeight
+        )
     }
 }
