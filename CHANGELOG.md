@@ -30,6 +30,8 @@ folds, driven by new optional keys. A payload without them renders as it did in
 - `switch_page`, a built in action that loads another page into the same screen in
   place, for filters, segments and tabs, with `PageStore.switchPage(to:)`,
   `PageStore.currentPageID` and `FlowClientInfo.actionTypes` (`Flow-Action-Types`).
+  Sent from the page's own sheet, it closes that sheet once the new page lands;
+  `ActionContext.sourceSheetID` names the sheet.
 - `thread`, a starter widget: a root widget with replies under it, joined by
   connector lines measured from the rows, with lossy replies four levels deep,
   `collapse_after` and right to left support. See SCHEMA.md.
