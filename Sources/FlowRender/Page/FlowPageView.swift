@@ -82,7 +82,7 @@ public struct FlowPageView<LoadingView: View>: View {
                 .environment(\.flowRegistry, store.registry)
                 .environment(\.flowStateStore, store.stateStore)
                 .environment(\.flowDispatcher, dispatcher)
-                .environment(\.flowActionRelay, relay)
+                .environment(\.flowActionRelay, relay(sheetID: sheet.id))
         }
         .overlay(alignment: .bottom) {
             // A page showing two panes centres the toast over its primary pane instead.
@@ -103,10 +103,21 @@ public struct FlowPageView<LoadingView: View>: View {
     public var pagePresenter: FlowPresenter { presenter }
 
     private var relay: FlowActionRelay {
+        relay(sheetID: nil)
+    }
+
+    /// The relay for widgets of the page (`sheetID` nil) or of the presented sheet
+    /// with that id, so a handler can tell where an action came from.
+    private func relay(sheetID: String?) -> FlowActionRelay {
         FlowActionRelay { [store, dispatcher, presenter] action, widgetID in
             dispatcher.dispatch(
                 action,
-                context: ActionContext(sourceWidgetID: widgetID, pageStore: store, presenter: presenter)
+                context: ActionContext(
+                    sourceWidgetID: widgetID,
+                    pageStore: store,
+                    presenter: presenter,
+                    sourceSheetID: sheetID
+                )
             )
         }
     }
