@@ -243,10 +243,9 @@ floating debug console shows decode diagnostics with exact key paths, the action
 and a layout inspector, whose Layout tab shows the container, the split decision
 and the fold.
 
-The reading list declares a split and the layouts page a grid with
-`min_item_width`, so running the demo on the iPhone Duo simulator, an iPad or an
-iPhone in landscape shows the adaptive layout; on an iPhone in portrait both look
-as they always did.
+The demo's pages are 1.0 payloads on purpose: the tests use them to prove that a
+page without the new keys lays out as it did in 1.0 on every screen. To see the
+adaptive layout, paste a page with `layout.split` into the playground.
 
 ## Testing
 
