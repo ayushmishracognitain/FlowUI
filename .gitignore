@@ -7,6 +7,3 @@ xcuserdata/
 
 # macOS
 .DS_Store
-
-# Local working context for editors and AI tooling, never committed
-AGENTS.md
