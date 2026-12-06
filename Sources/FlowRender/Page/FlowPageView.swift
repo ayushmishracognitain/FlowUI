@@ -87,10 +87,17 @@ public struct FlowPageView<LoadingView: View>: View {
                 .environment(\.flowStateStore, store.stateStore)
                 .environment(\.flowDispatcher, dispatcher)
                 .environment(\.flowActionRelay, relay(sheetID: sheet.id))
+                .overlay(alignment: .bottom) {
+                    // The sheet covers the page, so its toast shows here meanwhile.
+                    if let toast = presenter.toast, toastPlacement == .sheet {
+                        ToastView(toast: toast)
+                    }
+                }
+                .animation(.spring(duration: 0.3), value: presenter.toast?.id)
         }
         .overlay(alignment: .bottom) {
             // A page showing two panes centres the toast over its primary pane instead.
-            if let toast = presenter.toast, !showsPanes {
+            if let toast = presenter.toast, toastPlacement == .page {
                 ToastView(toast: toast)
             }
         }
@@ -136,7 +143,13 @@ public struct FlowPageView<LoadingView: View>: View {
     /// that declares a split, so no other page re-renders when a threshold is crossed.
     private var showsPanes: Bool {
         guard store.page?.layout?.split != nil else { return false }
-        return layout.traits.showsPanes
+        return layout.traits(for: splitInput).showsPanes
+    }
+
+    /// Where the presenter's toast is drawn: over the presented sheet while there
+    /// is one, else over the page or its primary pane.
+    private var toastPlacement: ToastPlacement {
+        ToastPlacement.current(isSheetPresented: presenter.activeSheet != nil, showsPanes: showsPanes)
     }
 
     private var sheetBinding: Binding<SheetModel?> {
@@ -168,11 +181,11 @@ public struct FlowPageView<LoadingView: View>: View {
     @ViewBuilder
     private func loadedContent(_ page: PageModel) -> some View {
         if let split = page.layout?.split {
-            if layout.traits.showsPanes {
+            if layout.traits(for: splitInput).showsPanes {
                 PagePanes(
                     page: page,
                     split: split,
-                    toast: presenter.toast,
+                    toast: toastPlacement == .primaryPane ? presenter.toast : nil,
                     refreshes: page.refresh?.pullToRefresh ?? false,
                     resetKey: store.currentPageID,
                     isSwitching: store.isSwitchingPage
@@ -269,11 +282,14 @@ public struct FlowPageView<LoadingView: View>: View {
         PageBarStack(bar: bar, contentCap: contentCap)
     }
 
+    /// Fetches the next page when it appears, and again whenever a load, refresh
+    /// or switch shows new content while it stays on screen, which is what a new
+    /// page too short to scroll needs to load its own next page.
     private var paginationSentinel: some View {
         ProgressView()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .task {
+            .task(id: store.contentGeneration) {
                 await store.loadNextPage()
             }
     }

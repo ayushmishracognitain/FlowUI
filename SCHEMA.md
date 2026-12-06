@@ -474,9 +474,11 @@ in address, or a comment with replies to replies.
   thread's `id` and each row's path of widget ids, so send a stable `id`; a pull
   to refresh clears it like all widget state.
 - Reply ids are not visited by the page's id pass, so they are not renamed or
-  reported when they repeat. Rows inside one thread are told apart by their path,
-  but replies share the page's widget state store with every other widget, so
-  give replies ids that are unique in the page. `replace_widget` and
+  reported when they repeat. Rows are told apart by their path, and each row's
+  widget keeps its widget state (a stepper's count, an accordion's open state)
+  under the thread's `id` and that path, so a reply id that repeats in another
+  thread or elsewhere in the page does not share state. Actions still carry the
+  id the backend sent. `replace_widget` and
   `remove_widget` cannot reach a reply: target the thread itself and send it
   whole.
 - Spacing lives at four levels. The section's `insets` and `item_spacing` place the

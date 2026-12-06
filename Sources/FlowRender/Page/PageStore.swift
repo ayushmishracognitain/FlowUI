@@ -44,6 +44,14 @@ public final class PageStore {
     public private(set) var diagnostics = DecodeDiagnostics()
     /// The measurement of the page showing this store, read by the debug overlay.
     @ObservationIgnored weak var layoutObserver: FlowLayoutObserver?
+    /// Counts the pages this store has shown. It moves on every time a load, a
+    /// refresh, a retry or a switch puts newly fetched content on screen, and
+    /// never for a mutation, which changes the content already there.
+    ///
+    /// Work that belongs to the content on screen, such as an `api` round trip or
+    /// a next page fetch, reads it when it starts and drops its result when the
+    /// value has moved on by the time it lands: the content it was meant for is gone.
+    @ObservationIgnored public private(set) var contentGeneration = 0
 
     private let loader: any PageLoader
     /// The in flight page fetch: an initial load, a refresh or a switch. Retained so
@@ -115,23 +123,31 @@ public final class PageStore {
         }
     }
 
+    /// Fetches the page after the content on screen and appends it.
+    ///
+    /// The response is merged only into the content it was requested for: when a
+    /// load, refresh or switch shows new content first, that cancels this fetch,
+    /// and a response that still arrives is dropped.
     public func loadNextPage() async {
         guard case .loaded(let current) = state,
               current.pagination?.hasMore == true,
               !isLoadingMore else { return }
 
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-
         let request = makeRequest(kind: .nextPage(postback: current.pagination?.postback))
         let postback = current.pagination?.postback
+        let generation = contentGeneration
 
         let task = Task { [weak self] in
             guard let self else { return }
             do {
                 let next = try await self.decodePage(from: try await self.loader.loadPage(request))
                 guard !Task.isCancelled else { return }
-                self.appendNextPage(next.page, diagnostics: next.diagnostics, requestedWith: postback)
+                self.appendNextPage(
+                    next.page,
+                    diagnostics: next.diagnostics,
+                    requestedWith: postback,
+                    generation: generation
+                )
             } catch {
                 // A failed pagination fetch should not blank a healthy page.
                 // The sentinel stays visible and the next appearance retries.
@@ -139,6 +155,14 @@ public final class PageStore {
         }
         pageTask?.cancel()
         pageTask = task
+        isLoadingMore = true
+        defer {
+            // New content cleared the flag already and may have started its own
+            // fetch, which owns it now.
+            if pageTask == task {
+                isLoadingMore = false
+            }
+        }
         await task.value
     }
 
@@ -147,7 +171,8 @@ public final class PageStore {
     /// Read the page after the await: a mutation applied during the fetch belongs
     /// to it. An `api` action's `replace_widget` or a completed refresh that landed
     /// while the fetch was in flight stays, and a response whose cursor does not
-    /// match the page on screen is dropped. Sections and widgets already on
+    /// match the page on screen, or that was requested for content a load,
+    /// refresh or switch has since replaced, is dropped. Sections and widgets already on
     /// screen keep their ids; only incoming ones are renamed on a collision, so the
     /// state attached to what is on screen stays attached.
     ///
@@ -156,8 +181,12 @@ public final class PageStore {
     private func appendNextPage(
         _ next: PageModel,
         diagnostics nextDiagnostics: DecodeDiagnostics,
-        requestedWith postback: JSONValue?
+        requestedWith postback: JSONValue?,
+        generation: Int
     ) {
+        // New content landed while this fetch was in flight. Its cursor can look
+        // the same as the old one, so the generation decides, not the cursor.
+        guard generation == contentGeneration else { return }
         guard case .loaded(var current) = state else { return }
         // The page was replaced wholesale while this fetch was in flight, so the
         // cursor this response answers does not describe what is on screen.
@@ -269,7 +298,14 @@ public final class PageStore {
     /// Shows a decoded page together with its diagnostics. Both change here and
     /// nowhere earlier, so a fetch that is superseded, cancelled or fails leaves
     /// the diagnostics of the page still on screen.
+    ///
+    /// The content generation moves on here, and pagination of the content being
+    /// replaced is cancelled, so the new content can start its own at once.
     private func show(_ decoded: DecodedPage) {
+        contentGeneration += 1
+        pageTask?.cancel()
+        pageTask = nil
+        isLoadingMore = false
         diagnostics = decoded.diagnostics
         state = decoded.page.allWidgets.isEmpty ? .empty : .loaded(decoded.page)
     }

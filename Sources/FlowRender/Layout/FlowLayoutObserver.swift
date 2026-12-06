@@ -47,6 +47,18 @@ final class FlowLayoutObserver {
         refreshTraits()
     }
 
+    /// The traits for a page with this split input.
+    ///
+    /// They are `traits` once `configure(_:)` has seen the input. Until then, in
+    /// the update where a new page lands, they are worked out from the measured
+    /// size, so the page's first frame already has its final layout instead of
+    /// one frame of the previous page's. Only that update reads the continuous
+    /// metrics.
+    func traits(for input: SplitInput) -> LayoutTraits {
+        guard input != splitInput else { return traits }
+        return FlowLayoutResolver.traits(size: metrics.size, splitInput: input)
+    }
+
     private func refreshTraits() {
         let next = FlowLayoutResolver.traits(size: metrics.size, splitInput: splitInput)
         guard next != traits else { return }

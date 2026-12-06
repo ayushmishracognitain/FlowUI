@@ -18,7 +18,9 @@ import FlowRender
 /// VoiceOver hears the state as "Expanded" or "Collapsed" with a hint to toggle,
 /// and focus stays on the row. The open state is kept in the page's widget state
 /// under the thread's id and the row's path, so it survives a fold, a rotation and
-/// scrolling away.
+/// scrolling away. Each row's widget keeps its own widget state in a scope of the
+/// thread's id and the row's path, so a reply id that repeats in another thread
+/// or elsewhere on the page never shares state with it.
 ///
 /// A closed row has no line under it. Rows that come and go fade while the rows
 /// around them move, and the lines move and fade with them in the same animation,
@@ -115,6 +117,7 @@ public struct ThreadWidget: WidgetView {
                 moreRow(row, hidden: hidden, firstHidden: firstHidden)
             }
         }
+        .environment(\.flowStateStore, context.state.scoped(Self.stateScope(threadID: context.widgetID, row: row.id)))
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) {
             if let divider = content.divider, !isLast {
@@ -233,6 +236,14 @@ public struct ThreadWidget: WidgetView {
             tracking: widget.tracking,
             content: widget.content
         )
+    }
+
+    /// The scope of the widget state of one row's widget: the thread's id and the
+    /// row's path. Ids inside a thread are not made unique on the page, so two
+    /// threads, or a thread and the page, may repeat one; scoped, each keeps its
+    /// own state. The widget still sees, and sends with its actions, its own id.
+    static func stateScope(threadID: String, row: ThreadRowID) -> String {
+        ["thread", threadID, row.key].joined(separator: "\u{1F}")
     }
 
     /// The key under the thread's widget id that records whether a row is closed.

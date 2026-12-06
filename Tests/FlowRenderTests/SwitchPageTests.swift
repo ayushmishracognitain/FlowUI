@@ -427,6 +427,20 @@ extension SwitchPageTests {
 
         XCTAssertEqual(presenter.activeSheet?.id, "sort_options")
     }
+
+    func testSwitchFromASheetThatWasClosedAndReopenedLeavesTheReopenedSheetOpen() async {
+        let presenter = presenterShowingFilterSheet()
+        loader.hold("reading_finished")
+        dispatch(Self.switchToFinished, presenter: presenter, fromSheet: "filters")
+        await waitUntil { self.loader.requests.count == 2 }
+
+        presenter.activeSheet = nil
+        presenter.present(sheet: SheetModel(id: "filters"))
+        loader.release("reading_finished")
+        await waitUntil { self.store.page?.id == "reading_finished" }
+
+        XCTAssertEqual(presenter.activeSheet?.id, "filters")
+    }
 }
 
 // MARK: - Diagnostics

@@ -15,3 +15,20 @@ struct ToastView: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
+
+/// Where a page's toast is drawn, so it is visible exactly once.
+enum ToastPlacement: Equatable {
+    /// Over the bottom of the page.
+    case page
+    /// Over the bottom of the primary pane of a page showing two panes.
+    case primaryPane
+    /// Over the bottom of the page's presented sheet, which covers the page.
+    case sheet
+
+    /// The placement for a page in this state. A presented sheet covers the page,
+    /// so while one is on screen the toast is drawn over the sheet.
+    static func current(isSheetPresented: Bool, showsPanes: Bool) -> ToastPlacement {
+        if isSheetPresented { return .sheet }
+        return showsPanes ? .primaryPane : .page
+    }
+}
