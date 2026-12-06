@@ -63,7 +63,53 @@ struct WidgetIdentifierDeduplicator {
     }
 }
 
+/// Makes a page's section ids unique, keeping the first claimant's id and
+/// suffixing every later one.
+struct SectionIdentifierDeduplicator {
+    private var seen: Set<String> = []
+    private let diagnostics: DecodeDiagnostics?
+
+    init(diagnostics: DecodeDiagnostics?) {
+        self.diagnostics = diagnostics
+    }
+
+    /// Returns `id` when it is still free, otherwise the first free `id#2`, `id#3`
+    /// and so on, recording a `duplicateSectionID` notice for the rename.
+    mutating func claim(_ id: String, at path: String) -> String {
+        if seen.insert(id).inserted {
+            return id
+        }
+        var counter = 2
+        var candidate = "\(id)#\(counter)"
+        while !seen.insert(candidate).inserted {
+            counter += 1
+            candidate = "\(id)#\(counter)"
+        }
+        diagnostics?.recordNotice(DecodeNotice(
+            code: .duplicateSectionID,
+            codingPath: path,
+            message: "Duplicate section id '\(id)', renamed to '\(candidate)'. "
+                + "Section ids must be unique within a page."
+        ))
+        return candidate
+    }
+}
+
 public extension PageModel {
+    /// Renames any section that shares an id with an earlier one, so `ForEach`
+    /// identity stays sound across the page.
+    ///
+    /// Earlier sections always keep their ids. Applied when a page decodes, and by
+    /// `PageStore` after appending a paginated response: the sections already on
+    /// screen come first, so they keep their ids and only incoming ones are renamed,
+    /// which keeps the state of everything on screen attached to it.
+    mutating func makeSectionIdentifiersUnique(recordingTo diagnostics: DecodeDiagnostics? = nil) {
+        var deduplicator = SectionIdentifierDeduplicator(diagnostics: diagnostics)
+        for index in sections.indices {
+            sections[index].id = deduplicator.claim(sections[index].id, at: "sections.\(index)")
+        }
+    }
+
     /// Renames any widget that shares an id with an earlier one, so `ForEach`
     /// identity stays sound and mutations stay addressable.
     ///
