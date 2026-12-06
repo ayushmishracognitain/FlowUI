@@ -29,6 +29,70 @@ A screen is a **page**. A page holds **sections**. A section holds **widgets**.
 - `nav`: `{ "title": TextData, "subtitle": TextData, "bg_color": ColorData,
   "left_button": ButtonData, "right_buttons": [ButtonData] }`.
 
+### Width classes (since 1.1)
+
+Layout on wider containers keys off three width classes, measured on the
+container the content really gets (the page column, one pane, or a sheet), never
+the screen:
+
+| Class | Container width |
+| --- | --- |
+| `compact` | below 600 points |
+| `medium` | 600 up to 840 points |
+| `expanded` | 840 points and above |
+
+A height below 480 points is compact. Phones in portrait, a narrow cover display,
+one pane of a split page and a half width window are all compact. A fold never
+sends a request: one response is laid out on the client for whatever container it
+gets, live.
+
+### Page `layout` (since 1.1)
+
+```jsonc
+{
+  "page": {
+    "id": "trip",
+    "layout": {
+      "max_content_width": 720,            // caps and centres a single column page
+      "split": { "from": "expanded", "primary_fraction": 0.6 }
+    },
+    "sections": [
+      { "id": "sec_itinerary", "pane": "primary", "widgets": [] },
+      { "id": "sec_trip_notes", "pane": "secondary", "widgets": [] }
+    ]
+  }
+}
+```
+
+- `max_content_width` caps a single column page at this many points and centres
+  it. Backgrounds stay edge to edge; only the content narrows.
+- `split` shows the page as two panes from the width class in `from` on.
+  `from` is `"medium"` or `"expanded"` (the default). `primary_fraction` is the
+  share of the width the primary pane takes, 0.5 by default, clamped to 0.25 to
+  0.75. Where a fold divides the container, the panes are the two sides of the
+  fold and the fraction is ignored. A `split` that is not fully understood is
+  ignored whole, never applied in part.
+
+A page splits only when all of these hold; otherwise it is one column with every
+section in document order:
+
+1. The page declares `layout.split`.
+2. The page does not paginate (it has no `pagination`).
+3. Both panes hold at least one section.
+4. The text size is not an accessibility size.
+5. The container reaches the class in `from`.
+6. The container height is not compact.
+7. Each pane would be at least 320 points wide.
+
+A split page with `pagination` stays one column and the client records a notice.
+
+Each section names its pane with `pane`: `"primary"` (the default) or
+`"secondary"`. An unknown value is `primary`. Each pane scrolls on its own and is
+a compact container, so the sections inside it lay out as they do on a phone.
+The pattern is main content with a supporting pane, not list and detail: on a
+phone both panes are stacked, so a tap in one must not depend on the other being
+visible.
+
 ## Sections
 
 ```jsonc
@@ -47,6 +111,20 @@ A screen is a **page**. A page holds **sections**. A section holds **widgets**.
 
 Unknown `arrangement` strings fall back to `vertical`, so you can introduce new
 arrangements without breaking old clients.
+
+### Grid columns that follow the width (since 1.1)
+
+```jsonc
+"layout": { "arrangement": "grid", "columns": 2, "min_item_width": 160, "item_spacing": 12 }
+```
+
+`min_item_width` makes a grid show as many columns as fit at that minimum width,
+and never fewer than `columns`. The minimum grows with the user's text size. The
+example is 2 columns on a phone, 3 at 669 points and 4 at 867 points. A list that
+becomes two columns on wider containers needs nothing else: a grid with
+`"columns": 1, "min_item_width": 320` is one column on a phone and two from about
+650 points. Without `min_item_width` a grid keeps exactly `columns` (2 when
+absent) at every width.
 
 ## Widgets
 
@@ -96,6 +174,16 @@ Applied inside out: padding, background and gradient, corner clipping, border, m
 `width` applies in every arrangement. `fill` stretches to the available width,
 `hug` takes only what the content needs, and a fraction takes that share of the
 container. Fractions inside carousels are what produce peeking cards.
+
+#### `max_width` (since 1.1)
+
+```jsonc
+"layout": { "width": "fill", "max_width": 480 }
+```
+
+`max_width` caps the widget's width in points after `width` resolves, so a card
+that fills a phone does not stretch across a wide container. The cap applies to
+the content; the background keeps the width the arrangement gives it.
 
 ## Atoms
 
@@ -243,3 +331,48 @@ Backend `font.size` values scale with the user's text size setting.
    unique within a page.
 5. A malformed element inside a payload array is dropped, not fatal. One bad
    button does not empty a `button_row`.
+
+## Compatibility (since 1.1)
+
+Every 1.1 key is optional and additive. A client older than 1.1 ignores all of
+them and shows the base page: one column, sections in document order, grids at
+`columns`. A 1.1 client decodes the new keys leniently: a value of the wrong type
+is ignored and recorded as a notice, so a new key can never make a page render
+less than it would without it. The keys that shipped in 1.0 keep their exact
+strictness.
+
+What a 1.0 client does with newer JSON:
+
+| Safe | Result on a 1.0 client |
+| --- | --- |
+| An unknown key in a page, section, section layout, widget, widget layout, sheet or sheet config | Ignored |
+| An unknown `arrangement` string | Rendered as `vertical`; widget `width` fractions still apply |
+| An unknown widget `type` | Skipped; safe when the page still reads well without it |
+
+| Never send | Result on a 1.0 client |
+| --- | --- |
+| A new value or a new shape for a widget's `layout.width` | The widget is dropped; as a section header, the whole section is dropped |
+| A value that is not an action object inside `actions` | The widget is dropped |
+| A wider type for `columns`, `arrangement`, `item_spacing` or `insets` | The section is dropped |
+| A wrong type in `nav`, `pagination` or `refresh` | The whole page fails |
+| An unknown mutation `kind` | That mutation is dropped and its siblings applied: a partial update |
+
+Authoring rules for pages that use the 1.1 keys:
+
+- The base must read well alone, in document order. That is what every older
+  client shows.
+- Send an explicit `id` for every section and every stateful widget on a page
+  that splits, paginates or receives mutations. Positional ids change when a page
+  is replaced by a mutation, which orphans stored widget state.
+- A page that splits does not paginate. If it declares both, it stays one column
+  and a notice is recorded.
+- Prefer `min_item_width` to changing `arrangement` between responses. A column
+  count change keeps every row alive; an arrangement change rebuilds the rows,
+  which drops keyboard focus, reloads images and fires impressions again. Never
+  change the arrangement of a section that holds a text field.
+- Never put a new value in `width`, `columns` or `actions`.
+
+Section ids follow the same rule as widget ids: a repeat within a page is renamed
+(`sec_notes`, then `sec_notes#2`) and reported as a notice. When a paginated
+response is merged, the sections already on screen keep their ids and only the
+incoming ones are renamed.

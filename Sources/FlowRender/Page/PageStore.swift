@@ -68,7 +68,7 @@ public final class PageStore {
         isLoadingMore = true
         defer { isLoadingMore = false }
 
-        let request = PageRequest(pageID: pageID, kind: .nextPage(postback: current.pagination?.postback))
+        let request = makeRequest(kind: .nextPage(postback: current.pagination?.postback))
         let postback = current.pagination?.postback
 
         let task = Task { [weak self] in
@@ -89,20 +89,24 @@ public final class PageStore {
 
     /// Merges a paginated response into whatever is on screen *now*.
     ///
-    /// The previous version captured the page before the await and wrote that
-    /// capture back afterwards, so any mutation applied while the fetch was in
-    /// flight, an `api` action's `replace_widget` or a completed refresh, was
-    /// silently discarded. Re-reading the state here is what keeps those.
+    /// Read the page after the await: a mutation applied during the fetch belongs
+    /// to it. An `api` action's `replace_widget` or a completed refresh that landed
+    /// while the fetch was in flight stays, and a response whose cursor does not
+    /// match the page on screen is dropped. Sections and widgets already on
+    /// screen keep their ids; only incoming ones are renamed on a collision, so the
+    /// state attached to what is on screen stays attached.
     private func appendNextPage(_ next: PageModel, requestedWith postback: JSONValue?) {
         guard case .loaded(var current) = state else { return }
         // The page was replaced wholesale while this fetch was in flight, so the
-        // cursor this response answers no longer describes what is on screen.
+        // cursor this response answers does not describe what is on screen.
         guard current.pagination?.postback == postback else { return }
 
         current.sections.append(contentsOf: next.sections)
         current.pagination = next.pagination
         // Two responses that were each internally consistent can still collide
-        // with one another once merged.
+        // with one another once merged. Earlier claimants keep their ids, and the
+        // sections on screen come first.
+        current.makeSectionIdentifiersUnique(recordingTo: diagnostics)
         current.makeWidgetIdentifiersUnique(recordingTo: diagnostics)
         state = .loaded(current)
     }
@@ -110,7 +114,7 @@ public final class PageStore {
     /// Performs a loader round trip for an `api` action and returns the raw response
     /// for the action handler to interpret.
     public func performAction(payload: JSONValue) async throws -> Data {
-        try await loader.loadPage(PageRequest(pageID: pageID, kind: .action(payload)))
+        try await loader.loadPage(makeRequest(kind: .action(payload)))
     }
 
     /// Decodes an `api` action response off the main actor, the same way page
@@ -148,7 +152,7 @@ public final class PageStore {
         let task = Task { [weak self] in
             guard let self else { return }
             do {
-                let data = try await self.loader.loadPage(PageRequest(pageID: self.pageID, kind: kind))
+                let data = try await self.loader.loadPage(self.makeRequest(kind: kind))
                 let page = try await self.decodePage(from: data)
                 guard !Task.isCancelled else { return }
                 self.state = page.allWidgets.isEmpty ? .empty : .loaded(page)
@@ -163,6 +167,15 @@ public final class PageStore {
         pageTask?.cancel()
         fetchTask = task
         await task.value
+    }
+
+    /// Builds a request that tells the loader what this client can render.
+    ///
+    /// The widget types are read when the request is built, so a type registered
+    /// after the store was created is still announced. Nothing here waits for a
+    /// measurement: the first load goes out at once.
+    private func makeRequest(kind: PageRequest.Kind) -> PageRequest {
+        PageRequest(pageID: pageID, kind: kind, client: FlowClientInfo(widgetTypes: registry.registeredTypes))
     }
 
     private func decodePage(from data: Data) async throws -> PageModel {
