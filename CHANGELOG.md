@@ -24,6 +24,9 @@ folds, driven by new optional keys. A payload without them renders as it did in
   panes, content columns and sheets.
 - `.flowMaxContentWidth(_:)`, a host opt in that caps pages declaring no
   `max_content_width`. Off unless set.
+- `.flowNavigationPlacement(.systemToolbar)`, a host opt in that maps `nav` onto the
+  system toolbar of an enclosing `NavigationStack` instead of drawing `FlowNavBar`.
+  Off unless set.
 - Layout log lines under the `com.flowui` subsystem, `layout` category, on a width
   class change and on a split decision, and a Layout tab in the debug console with
   the container, the split, the fold, grid columns and decode notices.
