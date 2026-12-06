@@ -16,11 +16,13 @@ public extension EnvironmentValues {
 public extension View {
     /// Attaches the in app debug console for a page.
     ///
-    /// Debug builds get a floating bug button that opens a panel with three tools:
+    /// Debug builds get a floating bug button that opens a panel with four tools:
     /// decode diagnostics (exact key paths and errors for every problem widget),
-    /// the action log (what fired and who handled it), and a layout inspector that
-    /// outlines every widget with its type and id. Release builds compile to the
-    /// unmodified view.
+    /// the action log (what fired and who handled it), a layout inspector that
+    /// outlines every widget with its type and id, and a layout readout (the
+    /// measured container, its width class, the split decision, the fold, the
+    /// column count of every grid and the decode notices). Release builds compile
+    /// to the unmodified view.
     func flowDebugOverlay(store: PageStore) -> some View {
         #if DEBUG
         modifier(FlowDebugOverlayModifier(store: store))
@@ -64,6 +66,8 @@ private struct FlowDebugPanel: View {
     let dispatcher: ActionDispatcher?
     @Binding var inspecting: Bool
     @State private var tab = 0
+    @Environment(\.flowHostMaxContentWidth) private var hostMaxContentWidth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         NavigationStack {
@@ -72,6 +76,7 @@ private struct FlowDebugPanel: View {
                     Text("Diagnostics").tag(0)
                     Text("Actions").tag(1)
                     Text("Inspector").tag(2)
+                    Text("Layout").tag(3)
                 }
                 .pickerStyle(.segmented)
                 .padding()
@@ -79,7 +84,8 @@ private struct FlowDebugPanel: View {
                 switch tab {
                 case 0: diagnosticsList
                 case 1: actionLog
-                default: inspector
+                case 2: inspector
+                default: layoutReadout
                 }
             }
             .navigationTitle("Flow-UI Debug")
@@ -158,6 +164,81 @@ private struct FlowDebugPanel: View {
             )
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private var layoutReadout: some View {
+        List {
+            if let observer = store.layoutObserver, observer.traits.isMeasured, let page = store.page {
+                let metrics = observer.metrics
+                let traits = observer.traits
+                let plan = PageLayoutPlan.make(
+                    page: page,
+                    containerSize: metrics.size,
+                    fold: metrics.fold,
+                    hostMaxContentWidth: hostMaxContentWidth,
+                    dynamicTypeSize: dynamicTypeSize
+                )
+                Section("Container") {
+                    readoutRow("Size", "\(points(metrics.size.width)) x \(points(metrics.size.height)) pt")
+                    readoutRow("Width class", traits.widthClass.rawValue)
+                    readoutRow("Height", traits.heightIsCompact ? "compact" : "regular")
+                    readoutRow("Fold", metrics.fold.map { "\(points($0.minX)) to \(points($0.maxX)) pt" } ?? "none")
+                }
+                Section("Arrangement") {
+                    readoutRow("Split", splitDescription(traits.split))
+                    if let panes = plan.panes {
+                        readoutRow("Panes", "\(points(panes.primary)) + \(points(panes.secondary)) pt")
+                    }
+                    readoutRow("Content column", plan.contentColumnWidth.map { "\(points($0)) pt" } ?? "full width")
+                }
+                if !plan.gridColumns.isEmpty {
+                    Section("Grid columns") {
+                        ForEach(plan.gridColumns, id: \.sectionID) { grid in
+                            readoutRow(grid.sectionID, "\(grid.columns)")
+                        }
+                    }
+                }
+            } else {
+                Text("The page has not been measured yet.")
+                    .foregroundStyle(.secondary)
+            }
+            Section("Decode notices") {
+                let notices = store.diagnostics.notices
+                if notices.isEmpty {
+                    Text("No notices.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(notices) { notice in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(notice.code.rawValue)
+                            .font(.caption.weight(.bold))
+                        Text(notice.message)
+                            .font(.caption)
+                        Text(notice.codingPath)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func readoutRow(_ title: String, _ value: String) -> some View {
+        LabeledContent(title) {
+            Text(value).font(.caption.monospaced())
+        }
+    }
+
+    private func points(_ value: CGFloat) -> String {
+        Double(value).formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    private func splitDescription(_ decision: SplitDecision) -> String {
+        switch decision {
+        case .split: "two panes"
+        case .single(.notDeclared): "one column, no split declared"
+        case .single(let reason): "one column, refused: \(String(describing: reason))"
         }
     }
 
