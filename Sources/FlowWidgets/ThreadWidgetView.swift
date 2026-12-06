@@ -37,6 +37,26 @@ public struct ThreadWidget: WidgetView {
     /// The width of the strip that holds a row's open and close chevron.
     static let toggleWidth: Double = 44
 
+    /// The text of a "more" row when the payload sends no `more_title`, from the
+    /// module's strings table. `{count}` stays in every translation.
+    static var defaultMoreTitle: String {
+        String(
+            localized: "Show {count} more",
+            bundle: .module,
+            comment: "Thread row that reveals hidden replies. {count} is their number; keep it as is."
+        )
+    }
+
+    /// What VoiceOver says for a reply's container when the payload sends no
+    /// `level_hint`, from the module's strings table. `{level}` stays in every translation.
+    static var defaultLevelHint: String {
+        String(
+            localized: "Reply, level {level}",
+            bundle: .module,
+            comment: "Spoken label of a thread reply. {level} is its depth, 1 for a direct reply; keep it as is."
+        )
+    }
+
     /// Creates the view for a decoded thread.
     public init(content: ThreadContent, context: WidgetContext) {
         self.content = content
@@ -154,7 +174,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     private func moreRow(_ row: ThreadRow, hidden: Int, firstHidden: ThreadRowID) -> some View {
-        let title = content.moreTitle ?? TextData(text: "Show {count} more")
+        let title = content.moreTitle ?? TextData(text: Self.defaultMoreTitle)
         return Button {
             withAnimation(Self.animation) {
                 context.state.set(true, widgetID: context.widgetID, key: Self.revealKey(parentOf: row.id))
@@ -259,7 +279,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     private func levelText(_ level: Int) -> String {
-        (content.levelHint?.text ?? "Reply, level {level}").replacingOccurrences(of: "{level}", with: String(level))
+        (content.levelHint?.text ?? Self.defaultLevelHint).replacingOccurrences(of: "{level}", with: String(level))
     }
 
     // MARK: Lines

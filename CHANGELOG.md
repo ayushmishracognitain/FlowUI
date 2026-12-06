@@ -56,6 +56,13 @@ folds, driven by new optional keys. A payload without them renders as it did in
   eight 1.0 starters keep the 1.0 rule: last registration wins. `FlowWidgets.all`
   holds every starter, the later ones included, so registering it directly
   replaces a host's `thread`; `register(on:)` is the way that keeps it.
+- The texts FlowUI shows on its own in this release are localizable: the
+  `switch_page` failure toast (`SwitchPageActionHandler.failureMessage`), the
+  accessibility label of the switch indicator, and the `thread` defaults for
+  `more_title` and `level_hint`. They come from `Localizable.strings` tables in the
+  FlowRender and FlowWidgets bundles, English by default (`defaultLocalization` is
+  `en`). A `more_title` or `level_hint` in the payload still wins. No 1.0 text
+  changed.
 - The package depends on `swift-docc-plugin` so `swift package generate-documentation`
   works. It is a build tool plugin and adds no code to an app.
 

@@ -332,6 +332,15 @@ struct ScrollTopAnchor: View {
 /// top of the content. It is an overlay, so nothing moves, and it waits a moment
 /// before appearing so a fast switch shows nothing at all.
 struct SwitchIndicator: View {
+    /// What assistive technologies read for the indicator, from the framework's strings table.
+    static var label: String {
+        String(
+            localized: "Loading",
+            bundle: .module,
+            comment: "Accessibility label of the small spinner shown while a switch_page action loads the new page."
+        )
+    }
+
     @State private var isVisible = false
 
     var body: some View {
@@ -342,7 +351,7 @@ struct SwitchIndicator: View {
             .padding(.top, 8)
             .opacity(isVisible ? 1 : 0)
             .allowsHitTesting(false)
-            .accessibilityLabel("Loading")
+            .accessibilityLabel(Self.label)
             .task {
                 try? await Task.sleep(for: .milliseconds(300))
                 withAnimation(.easeIn(duration: 0.15)) { isVisible = true }

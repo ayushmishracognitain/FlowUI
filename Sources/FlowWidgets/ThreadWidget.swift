@@ -95,9 +95,12 @@ public struct ThreadContent: WidgetContent {
     /// How many replies each row shows before a row that reveals the rest. `nil` shows all.
     public let collapseAfter: Int?
     /// The text of that row; `{count}` becomes the number of hidden replies.
+    /// Default "Show {count} more", in the user's language where the module has
+    /// a translation.
     public let moreTitle: TextData?
     /// What VoiceOver says for the container around each reply; `{level}` becomes
-    /// its level, 1 for a direct reply. Default "Reply, level {level}".
+    /// its level, 1 for a direct reply. Default "Reply, level {level}", in the
+    /// user's language where the module has a translation.
     public let levelHint: TextData?
 
     /// How many replies the depth limit dropped, for the decode report.
