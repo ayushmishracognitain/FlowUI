@@ -20,8 +20,8 @@ A server driven UI (SDUI) framework for iOS 17 and later, free and MIT licensed.
 networking stack, no image library, no design system. Those are seams your app plugs
 into.
 
-**Docs:** [cognitain.in/documentation/flowui](https://www.cognitain.in/documentation/flowui/)
-· **Playground:** [paste JSON, see the screen](https://www.cognitain.in/documentation/flowui/playground/)
+**Docs:** [flowui.tech](https://flowui.tech/)
+· **Playground:** [paste JSON, see the screen](https://flowui.tech/playground/)
 
 <div align="center">
   <picture>
