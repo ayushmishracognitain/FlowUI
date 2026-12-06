@@ -42,11 +42,25 @@ folds, driven by new optional keys. A payload without them renders as it did in
   class change and on a split decision, and a Layout tab in the debug console with
   the container, the split, the fold, grid columns and decode notices.
 
+### Changed
+
+- Section ids that repeat inside one page, or across pages merged by pagination, are
+  made unique: the later section becomes `id#2`. Sections already on screen keep their
+  ids. In 1.0 such a page had two sections with one identity, which SwiftUI cannot
+  render reliably; a host that keys analytics by section id sees the new suffix.
+- `FlowWidgets.register(on:)` leaves a host's own `thread` widget in place when the
+  host registered it first. The eight 1.0 starters keep the 1.0 rule: last
+  registration wins.
+- The package depends on `swift-docc-plugin` so `swift package generate-documentation`
+  works. It is a build tool plugin and adds no code to an app.
+
 ### Fixed
 
 - The background of a widget in a page or sheet bar (header or footer) stopped at a
   side safe area inset and left an empty column beside a full width bar. It runs
-  under the inset; content stays inside the safe area.
+  under the inset; content stays inside the safe area. This shows on iPhones in
+  landscape and on displays with a vertical system bar; portrait iPhones have no
+  side inset and look exactly as before.
 
 ## 1.0.0 - 2026-08-16
 

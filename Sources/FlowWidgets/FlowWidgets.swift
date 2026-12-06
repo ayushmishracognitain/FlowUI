@@ -22,7 +22,24 @@ public enum FlowWidgets {
 
     /// Registers the whole library on a registry. Call once at startup, before
     /// or after registering your own widgets; last registration per type wins.
+    ///
+    /// `thread` is the one exception: it joined the library after 1.0, so a host
+    /// that already registered its own `thread` keeps it. A starter never replaces
+    /// a host widget whose type name it did not ship with.
     public static func register(on registry: WidgetRegistry) {
-        registry.register(all)
+        let hostTypes = Set(registry.registeredTypes)
+        for type in all where !shipsAfterFirstRelease(type) || !hostTypes.contains(type.typeName) {
+            registry.register([type])
+        }
     }
+
+    /// Starter widgets added after 1.0.0 yield to a host widget of the same name.
+    private static func shipsAfterFirstRelease(_ type: any WidgetView.Type) -> Bool {
+        ObjectIdentifier(type) == ObjectIdentifier(ThreadWidget.self)
+    }
+}
+
+private extension WidgetView {
+    /// The JSON `type` this view renders.
+    nonisolated static var typeName: String { Content.widgetType }
 }
