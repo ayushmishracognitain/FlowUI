@@ -15,8 +15,10 @@ they are about the code, never about you. Participation is covered by the
    fixes can go straight to a pull request.
 2. Fork the repository (or push a feature branch if you already have write access).
    Do not commit on `main`.
-3. Open a pull request against `main`. CI has to be green: build, tests, SwiftLint,
-   and the style gate.
+3. Open a pull request against `main`. CI has to be green: build, tests and an iOS
+   build on the oldest supported Xcode (16.4) and the newest (27.2), no breaking
+   API change since 1.0.0, the 1.0.0 client decoding every fixture, SwiftLint, and
+   the style gate.
 4. A maintainer reviews and merges. That is the only way code lands on `main`.
 
 Force pushes and branch deletion on `main` are disabled. Release tags are maintainer
@@ -38,7 +40,7 @@ against your working copy. It is the fastest way to see a change on screen.
 
 ## Before you open a pull request
 
-All four of these must pass. CI runs the same set.
+All four of these must pass. CI runs the same set on both toolchains.
 
 ```
 swift build
@@ -46,6 +48,20 @@ swift test
 swiftlint --strict
 xcodebuild -scheme FlowUI -destination 'generic/platform=iOS Simulator' build
 ```
+
+A change to the schema or public API also has to pass the two compatibility checks
+CI runs on top:
+
+```
+swift package diagnose-api-breaking-changes 1.0.0
+Tests/Compat/run.sh 1.0.0
+```
+
+The first needs Xcode 27 or newer; older API digesters misread the current
+package. The second builds the 1.0.0 release and decodes every fixture with it, so
+an app that has not updated still gets every section and widget. Layout changes
+are worth a look on the iPhone Duo simulator too: folded, half open, open on its
+side and upright.
 
 ## Conventions
 
