@@ -37,7 +37,7 @@ into.
 <td width="50%" valign="top" align="center">
   <img src=".github/assets/resilience.gif" width="290" alt="Broken widgets contained, the page still renders">
   <br><br><b>One bad widget never blanks a screen</b>
-  <br><sub>Unknown types and malformed payloads become labelled cards. The debug console names the exact key path.</sub>
+  <br><sub>Unknown types and malformed payloads become labeled cards. The debug console names the exact key path.</sub>
 </td>
 <td width="50%" valign="top" align="center">
   <img src=".github/assets/mutation.gif" width="290" alt="An api action replacing one card in place">
@@ -54,7 +54,7 @@ into.
 <td width="50%" valign="top" align="center">
   <img src=".github/assets/shimmer.gif" width="290" alt="A skeleton resolving into loaded content">
   <br><br><b>Loading states are not an afterthought</b>
-  <br><sub>Shimmer, skeletons and placeholder colours are built in and toggled from the payload.</sub>
+  <br><sub>Shimmer, skeletons and placeholder colors are built in and toggled from the payload.</sub>
 </td>
 </tr>
 </table>
@@ -66,7 +66,7 @@ repository URL. Or in your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ayushmishracognitain/FlowUI.git", from: "1.0.0")
+    .package(url: "https://github.com/ayushmishracognitain/FlowUI.git", from: "1.1.0")
 ]
 ```
 
@@ -149,9 +149,9 @@ widget.
 - **Backend controlled chrome.** Margins, padding, corner radii, backgrounds,
   gradients, borders and widths come from the JSON and are applied by one layout
   modifier, so widgets never style their own containers.
-- **Pages that refuse to die.** Unknown types and malformed payloads are contained,
-  bad array elements are dropped rather than fatal, and every problem is recorded in
-  diagnostics with an exact key path.
+- **Pages survive bad payloads.** Unknown types and malformed payloads are contained,
+  bad array elements are dropped rather than fatal, and every problem is recorded
+  with an exact key path, which the debug console shows.
 - **Actions as data.** Taps, long presses and change events carry declarative actions
   (`toast`, `dismiss`, `refresh_page`, `switch_page`, `open_bottom_sheet`, `api`, or
   anything you define) routed through an extensible handler chain. Deeplinks stay
@@ -209,6 +209,6 @@ Built by [Ayush Mishra](https://www.cognitain.in/ayushmetaverse) at [Cognitain](
 
 ## License
 
-Flow-UI is free and open source under the MIT licence. Use it in commercial apps, fork
-it, or build on top of it. There is no paid tier and no licence key. See
+Flow-UI is free and open source under the MIT license. Use it in commercial apps, fork
+it, or build on top of it. There is no paid tier and no license key. See
 [LICENSE](LICENSE).

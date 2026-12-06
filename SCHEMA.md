@@ -29,6 +29,14 @@ A screen is a **page**. A page holds **sections**. A section holds **widgets**.
 - `nav`: `{ "title": TextData, "subtitle": TextData, "bg_color": ColorData,
   "left_button": ButtonData, "right_buttons": [ButtonData] }`.
 
+### Where you see problems
+
+The client never shows an error for a payload it can repair. It drops, renames
+or ignores the part it cannot use and records what it did. In a debug build the
+debug console lists these records with the key path. A *diagnostic* is a dropped
+or renamed element. A *notice* is a value the client ignored or settled on its
+own. This file says "reported" for both.
+
 ### Width classes (since 1.1)
 
 Layout on wider containers keys off three width classes, measured on the
@@ -79,13 +87,15 @@ section in document order:
 1. The page declares `layout.split`.
 2. The page does not paginate (it has no `pagination`).
 3. Both panes hold at least one section.
-4. The text size is not an accessibility size.
+4. The text size is not one of the five larger Accessibility text sizes in iOS
+   Settings.
 5. The container reaches the class in `from`.
 6. The container height is not compact.
 7. Each pane would be at least 320 points wide.
 
 A split page with `pagination` stays one column and the client records a
-`split_refused` notice. The split stays in the decoded page.
+`split_refused` notice (see "Where you see problems"). The split stays in
+the decoded page.
 
 Each section names its pane with `pane`: `"primary"` (the default) or
 `"secondary"`. An unknown value is `primary`. Each pane scrolls on its own and is
@@ -120,8 +130,11 @@ arrangements without breaking old clients.
 ```
 
 `min_item_width` makes a grid show as many columns as fit at that minimum width,
-and never fewer than `columns`. The minimum grows with the user's text size. The
-example is 2 columns on a phone, 3 at 669 points and 4 at 867 points. A list that
+and never fewer than `columns`. The count is `max(columns, floor((width + spacing) /
+(min_item_width + spacing)))`. The minimum grows only at the accessibility text
+sizes, the five larger sizes under Accessibility in iOS Settings. The example
+(`columns` 2, spacing 12, no insets) is 2 columns at 382 points, 3 at 669 points
+and 5 at 867 points. A list that
 becomes two columns on wider containers needs nothing else: a grid with
 `"columns": 1, "min_item_width": 320` is one column on a phone and two from about
 650 points. Without `min_item_width` a grid keeps exactly `columns` (2 when
@@ -153,7 +166,7 @@ keeps scroll position and in flight images alive, but it moves if you reorder th
 page and it cannot be targeted by a mutation.
 
 **Ids must be unique within a page.** A repeat is renamed (`note_row`, then
-`note_row#2`) and reported as a `duplicateID` diagnostic, because duplicate ids
+`note_row#2`) and reported in the debug console as a duplicate id, because duplicate ids
 break list rendering and make `replace_widget` ambiguous.
 
 ### WidgetLayout, the backend controlled chrome
@@ -309,7 +322,7 @@ toast shows over it, so the person can pick again. A sheet closed and opened aga
 while the request was in flight is a new presentation and stays open.
 
 An action without a usable `page_id` (missing, empty or not a string) does
-nothing; debug builds log it.
+nothing; debug builds may log it.
 
 A client older than 1.1 does nothing at all when a `switch_page` widget is
 tapped, because a client ignores action types it does not know. Send
@@ -338,8 +351,8 @@ mutations. This is how a tap updates one widget in place with no reload:
 
 The mutations describe the content the action was fired from. If a load, a pull
 to refresh or a `switch_page` has put other content on screen by the time the
-response arrives, the client skips them (debug builds log it) and still shows the
-response's `toast`, since the action itself did happen.
+response arrives, the client skips them (debug builds may log it) and still
+shows the response's `toast`, since the action itself did happen.
 
 ## Bottom sheets
 
@@ -456,7 +469,7 @@ in address, or a comment with replies to replies.
   Reply lists are lossy: a reply that fails to decode is dropped and its siblings
   stay. Replies go four levels deep below the root, counting the replies of a
   thread nested as a reply from the level it sits at; deeper ones are dropped and
-  reported as a `droppedElement` diagnostic.
+  reported in the debug console as a dropped element.
 - `connector` keys fall back to their defaults one by one. A reply's own
   `connector` may set `indent`, `line_offset`, `line_start`, `elbow_end` and
   `elbow_radius` for the lines that hang from it (its replies inherit them), for a
@@ -469,8 +482,8 @@ in address, or a comment with replies to replies.
   `accordion`, with a chevron at its trailing edge (in a 44 point strip the thread
   adds to the row's trailing padding; the strip and the chevron grow with the
   user's text size) that points forward when closed and down when open. With
-  Reduce Motion on, rows open and close without the spring. The root is the toggle as a whole and its own `tap` action is
-  ignored, so a root that draws its own chevron should turn it off. A reply keeps
+  Reduce Motion on, rows open and close without the spring. The root is the
+  toggle as a whole and its own `tap` action is ignored, so a root that draws its own chevron should turn it off. A reply keeps
   its own actions: without a `tap` it toggles as a whole, with one only its chevron
   toggles. A closed row has no line under it. `initially_collapsed` closes the root
   at first; replies with replies start open. `replies_padding` (`top` and
@@ -597,9 +610,9 @@ Authoring rules for pages that use the 1.1 keys:
 - Never put a new value in `width`, `columns` or `actions`.
 
 Section ids follow the same rule as widget ids: a repeat within a page is renamed
-(`sec_notes`, then `sec_notes#2`) and reported as a notice. A rename never takes
+(`sec_notes`, then `sec_notes#2`) and reported as a notice in the debug console. A rename never takes
 an id the backend sent for another section of the page, so `[s, s, s#2]` becomes
 `[s, s#3, s#2]`. When a paginated response is merged, the sections already on
-screen keep their ids and only the incoming ones are renamed. Widget renames keep
-the 1.0 rule, where a suffix can take an id a later widget was sent with and
-that widget is renamed in turn: send unique widget ids.
+screen keep their ids and only the incoming ones are renamed. A widget
+rename takes the next suffix even when a later widget was sent with that id, and
+that widget is renamed in turn, so send unique widget ids.

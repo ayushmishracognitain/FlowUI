@@ -47,13 +47,15 @@ folds, driven by new optional keys. A payload without them renders as it did in
 
 - Section ids that repeat inside one page, across pages merged by pagination, or
   between a page and the sections an `api` mutation adds, are made unique: the later
-  section becomes `id#2`, or the next suffix no section of the page was sent with,
-  and a widget id that a mutation repeats is renamed the 1.0 way. Sections and widgets already on screen keep their ids, also when
-  `prepend_sections` puts the new ones first. In 1.0 such a page had two sections with one identity, which SwiftUI cannot
-  render reliably; a host that keys analytics by section id sees the new suffix.
+  section becomes `id#2`, or the next suffix no section of the page was sent with.
+  A widget id that a mutation repeats takes the next suffix, even one a later widget
+  was sent with. Sections and widgets already on screen keep their ids, also when
+  `prepend_sections` puts the new ones first. Two sections with one identity cannot
+  be rendered reliably by SwiftUI; a host that keys analytics by section id sees
+  the new suffix.
 - `FlowWidgets.register(on:)` leaves a host's own `thread` widget in place when the
   host registered it first, and does the same for every starter added later. The
-  eight 1.0 starters keep the 1.0 rule: last registration wins. `FlowWidgets.all`
+  eight 1.0 starters follow the old rule: last registration wins. `FlowWidgets.all`
   holds every starter, the later ones included, so registering it directly
   replaces a host's `thread`; `register(on:)` is the way that keeps it.
 - The texts FlowUI shows on its own in this release are localizable: the
@@ -70,7 +72,7 @@ folds, driven by new optional keys. A payload without them renders as it did in
   and widget ids unique again and records the renames in the page's diagnostics,
   where the debug console shows them.
 - `api` mutations that land after a load, a refresh or a `switch_page` replaced
-  the content they were fired from are skipped and logged in debug builds; the
+  the content they were fired from are skipped, and debug builds may log it. The
   response's toast still shows.
 - A `switch_page` action that a host handler for the same type declines by
   returning `false` reaches the built in handler, which claims it and switches the
@@ -86,7 +88,7 @@ folds, driven by new optional keys. A payload without them renders as it did in
   before this it went unheard. This applies to 1.0 toasts too.
 - With Reduce Motion on, a toast fades in and out instead of sliding, and the
   `switch_page` indicator appears without a fade. With Reduce Motion off the toast
-  animates exactly as in 1.0.
+  slides in and out as before.
 - A toast shown while a sheet is presented, such as the failure toast of a
   `switch_page` sent from a filter sheet or a `toast` action inside a sheet, is
   drawn over the sheet. Before, it was drawn under the sheet and could not be seen.
@@ -134,7 +136,7 @@ Ships with a fixture driven demo app, a JSON playground and a debug console.
 - `PageStore` cancels superseded fetches and re-reads its state after an await, so a
   mutation applied during a pagination fetch is no longer discarded.
 - `WidgetStateStore` is `@MainActor` isolated, which makes it `Sendable`.
-- `width` is honoured in every arrangement. `hug` and fractional widths previously worked
+- `width` is honored in every arrangement. `hug` and fractional widths previously worked
   only inside carousels.
 - Widget payload arrays decode losslessly. One malformed button no longer empties a
   `button_row`.
