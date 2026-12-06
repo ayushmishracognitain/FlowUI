@@ -107,7 +107,7 @@ look the same as before. The host can opt in to two more:
 system so its buttons can sit in the Duo's vertical system bar.
 
 Width classes and the rules for when a page splits are in
-[SCHEMA.md](SCHEMA.md#width-classes-since-11).
+[SCHEMA.md](SCHEMA.md#width-classes-since-12).
 
 </td>
 </tr>
@@ -120,7 +120,7 @@ repository URL. Or in your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ayushmishracognitain/FlowUI.git", from: "1.0.0")
+    .package(url: "https://github.com/ayushmishracognitain/FlowUI.git", from: "1.2.0")
 ]
 ```
 
@@ -133,9 +133,6 @@ dependencies: [
 Requires Xcode 16 or newer: the package builds in the Swift 6 language mode. The
 fold aware parts of the layout need Xcode 27.1 or newer and iOS 27.1 at run time;
 with an older Xcode or OS the same pages lay out by width alone.
-
-The adaptive layout, `switch_page` and the `thread` widget are on `main` and ship
-in 1.1.0. Until that is tagged, try them with `branch: "main"`.
 
 ## Quick start
 

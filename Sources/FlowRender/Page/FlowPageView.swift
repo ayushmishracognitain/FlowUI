@@ -211,7 +211,7 @@ public struct FlowPageView<LoadingView: View>: View {
         }
     }
 
-    /// One full width column with its bars: the page every payload without a 1.1
+    /// One full width column with its bars: the page every payload without a 1.2
     /// page key gets.
     @ViewBuilder
     private func plainColumn(_ page: PageModel) -> some View {

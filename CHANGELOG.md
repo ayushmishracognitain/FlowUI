@@ -4,11 +4,12 @@ Flow-UI follows [semantic versioning](https://semver.org). The JSON contract is 
 of the public API: additive schema changes ship in minor versions, and anything that
 would break an existing payload waits for a major.
 
-## Unreleased
+## 1.2.0 - 2026-12-07
 
 Layout that follows the container a page gets, for wider screens, windows and
-folds, driven by new optional keys. A payload without them renders as it did in
-1.0, apart from the background fix below.
+folds such as iPhone Duo, driven by new optional keys. A payload without them
+renders as it did in 1.0, apart from the background fix below. There is no 1.1.0
+release; the schema version this release reports is `1.2`.
 
 ### Added
 

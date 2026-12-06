@@ -22,7 +22,7 @@ private struct NoteRegistry: WidgetDecoding {
 /// cannot quietly alter what old clients tolerate or what new keys are allowed to do.
 ///
 /// The first half pins 1.0.0 behavior that must never change, including every case
-/// where it drops content. The second half checks that the keys added in 1.1 are
+/// where it drops content. The second half checks that the keys added in 1.2 are
 /// lenient: a wrong value is ignored with a notice and never costs content.
 final class WireContractTests: XCTestCase {
 
@@ -127,7 +127,7 @@ final class WireContractTests: XCTestCase {
         XCTAssertEqual(page.sections[0].widgets[0].layout.width, .fraction(0.5))
     }
 
-    // MARK: - A payload without 1.1 keys
+    // MARK: - A payload without 1.2 keys
 
     func testPayloadWithoutNewKeysDecodesAsBefore() throws {
         let diagnostics = DecodeDiagnostics()
@@ -299,19 +299,19 @@ final class WireContractTests: XCTestCase {
 
     func testClientInfoHeaderFields() {
         let client = FlowClientInfo(widgetTypes: ["note_row", "banner", "note_row", "accordion"])
-        XCTAssertEqual(FlowClientInfo.currentSchemaVersion, "1.1")
+        XCTAssertEqual(FlowClientInfo.currentSchemaVersion, "1.2")
         XCTAssertEqual(client.schemaVersion, FlowClientInfo.currentSchemaVersion)
         XCTAssertEqual(client.widgetTypes, ["accordion", "banner", "note_row"])
         XCTAssertEqual(client.actionTypes, FlowClientInfo.builtInActionTypes)
         XCTAssertEqual(client.headerFields, [
-            "Flow-Schema-Version": "1.1",
+            "Flow-Schema-Version": "1.2",
             "Flow-Widget-Types": "accordion,banner,note_row",
             "Flow-Action-Types": "api,dismiss,open_bottom_sheet,refresh_page,switch_page,toast"
         ])
     }
 
     func testClientInfoWithoutActionTypesDecodesAnEmptyList() throws {
-        let data = Data(#"{ "schema_version": "1.1", "widget_types": ["banner"] }"#.utf8)
+        let data = Data(#"{ "schema_version": "1.2", "widget_types": ["banner"] }"#.utf8)
         let client = try JSONDecoder().decode(FlowClientInfo.self, from: data)
         XCTAssertEqual(client.actionTypes, [])
         XCTAssertFalse(client.actionTypes.contains("switch_page"))
@@ -321,7 +321,7 @@ final class WireContractTests: XCTestCase {
         let client = FlowClientInfo(widgetTypes: ["note_row", "banner"])
         let data = try JSONEncoder().encode(client)
         let object = try JSONDecoder().decode(JSONValue.self, from: data)
-        XCTAssertEqual(object["schema_version"]?.stringValue, "1.1")
+        XCTAssertEqual(object["schema_version"]?.stringValue, "1.2")
         XCTAssertEqual(object["widget_types"]?[0]?.stringValue, "banner")
         XCTAssertEqual(object["action_types"]?[4]?.stringValue, "switch_page")
         XCTAssertEqual(try JSONDecoder().decode(FlowClientInfo.self, from: data), client)

@@ -31,7 +31,7 @@ enum SingleColumnReason: Equatable {
 ///
 /// Each function takes plain numbers and returns plain numbers, so it is tested
 /// with no view and no device, and the same inputs always give the same layout.
-/// A payload without 1.1 keys reaches only the branches that return the 1.0.0
+/// A payload without 1.2 keys reaches only the branches that return the 1.0.0
 /// result.
 enum FlowLayoutResolver {
     /// The height in points below which a container counts as compact.
