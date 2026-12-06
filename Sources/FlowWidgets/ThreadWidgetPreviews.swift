@@ -80,7 +80,7 @@ private enum ThreadPreview {
         border: BorderData(width: 1, color: ColorData(hex: "#E5E5EA", darkHex: "#2E2E32"))
     )
 
-    /// Two levels: a sign in address with the accounts under it.
+    /// Two levels: a sign in address with the accounts under it, opening and closing.
     static let accounts = AnyWidget(
         id: "group_reading_desk",
         type: ThreadContent.widgetType,
@@ -106,7 +106,8 @@ private enum ThreadPreview {
                 lineOffset: 32,
                 lineStart: 20,
                 elbowRadius: 11
-            )
+            ),
+            collapsible: true
         )
     )
 

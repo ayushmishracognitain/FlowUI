@@ -63,6 +63,9 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
     /// the content and its padding, the background and border follow the capped
     /// box, and the arrangement centres the box in the width it offers.
     public var maxWidth: Double?
+    /// A drop shadow behind the widget's shape, outside its corner clipping. Drawn
+    /// only when present, so a layout without it renders exactly as before.
+    public var shadow: ShadowData?
 
     private enum CodingKeys: String, CodingKey {
         case margin
@@ -73,6 +76,7 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
         case border
         case width
         case maxWidth = "max_width"
+        case shadow
     }
 
     public init(
@@ -117,7 +121,8 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
     }
 
     /// Decodes the 1.0.0 keys strictly, so a malformed value still fails the widget
-    /// exactly as old clients expect, and `max_width` leniently, so it never does.
+    /// exactly as old clients expect, and `max_width` and `shadow` leniently, so they
+    /// never do.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         margin = try container.decodeIfPresent(EdgeInsetsData.self, forKey: .margin)
@@ -129,6 +134,7 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
         width = try container.decodeIfPresent(WidgetWidth.self, forKey: .width)
         let diagnostics = decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics
         maxWidth = container.decodeLength(forKey: .maxWidth, recordingTo: diagnostics)
+        shadow = container.decodeLeniently(ShadowData.self, forKey: .shadow, recordingTo: diagnostics)
     }
 
     /// Encodes every key that is set, with the same snake case names it decodes.
@@ -142,5 +148,6 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
         try container.encodeIfPresent(border, forKey: .border)
         try container.encodeIfPresent(width, forKey: .width)
         try container.encodeIfPresent(maxWidth, forKey: .maxWidth)
+        try container.encodeIfPresent(shadow, forKey: .shadow)
     }
 }

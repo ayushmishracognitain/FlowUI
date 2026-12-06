@@ -1,6 +1,51 @@
 import SwiftUI
 import FlowCore
 
+/// A row's place in the thread: the widget ids from the root down to it.
+///
+/// Identity follows the content, not the position, so a reply inserted above
+/// another is a new row and the rows after it keep their state. A sibling that
+/// repeats an id is told apart by how many times the id came before it.
+struct ThreadRowID: Hashable {
+    /// One widget on the way down.
+    struct Step: Hashable {
+        let id: String
+        /// 0 for the first sibling with this id, 1 for the second, and so on.
+        let occurrence: Int
+    }
+
+    let steps: [Step]
+    /// Whether this is the row that reveals the replies held back under `steps`.
+    let isMore: Bool
+
+    static func root(_ id: String) -> ThreadRowID {
+        ThreadRowID(steps: [Step(id: id, occurrence: 0)], isMore: false)
+    }
+
+    func child(_ id: String, occurrence: Int) -> ThreadRowID {
+        ThreadRowID(steps: steps + [Step(id: id, occurrence: occurrence)], isMore: false)
+    }
+
+    /// The row that reveals this row's held back replies.
+    var more: ThreadRowID {
+        ThreadRowID(steps: steps, isMore: true)
+    }
+
+    /// An unambiguous string for the widget state store: `/` and `#` inside an id
+    /// are escaped, so no two paths share a key.
+    var key: String {
+        let path = steps.map { step in
+            let id = step.id
+                .replacingOccurrences(of: "%", with: "%25")
+                .replacingOccurrences(of: "/", with: "%2F")
+                .replacingOccurrences(of: "#", with: "%23")
+            return step.occurrence == 0 ? id : "\(id)#\(step.occurrence)"
+        }
+        .joined(separator: "/")
+        return isMore ? path + "#more" : path
+    }
+}
+
 /// One visible row of a thread, in reading order: the root, a reply, or the row
 /// that reveals replies held back by `collapse_after`.
 struct ThreadRow: Identifiable {
@@ -8,18 +53,24 @@ struct ThreadRow: Identifiable {
     enum Kind {
         /// A widget from the payload: the root or a reply.
         case widget(AnyWidget)
-        /// The row that reveals `hidden` more replies of the widget with id `parentID`.
-        case more(parentID: String, hidden: Int)
+        /// The row that reveals `hidden` more replies, the first of them `firstHidden`.
+        case more(hidden: Int, firstHidden: ThreadRowID)
     }
 
-    /// The row's structural path, such as `0.2.more`: unique within the thread even
-    /// when the backend repeats a widget id.
-    let id: String
+    let id: ThreadRowID
     let kind: Kind
     /// 0 for the root, 1 for its direct replies, and so on.
     let depth: Int
     /// The index of the row this one hangs from, `nil` for the root.
     let parent: Int?
+    /// The row's leading edge from the thread's leading edge.
+    let leading: CGFloat
+    /// The geometry of the lines that hang from this row.
+    let lineStyle: ThreadConnectorStyle
+    /// Whether the row has replies to show or hide.
+    let hasReplies: Bool
+    /// Whether those replies are hidden.
+    let isCollapsed: Bool
 
     var isMore: Bool {
         if case .more = kind { return true }
@@ -29,47 +80,78 @@ struct ThreadRow: Identifiable {
 
 /// Turns the reply tree into the flat list of rows a thread shows.
 enum ThreadRows {
+    /// What decides which rows show.
+    struct Rules {
+        /// The replies shown per parent before a "more" row, `nil` for all.
+        var collapseAfter: Int?
+        /// Whether rows with replies open and close.
+        var collapsible = false
+        /// Whether a row's replies are hidden; the flag says whether it is the root.
+        var isCollapsed: (ThreadRowID, Bool) -> Bool = { _, _ in false }
+        /// Whether the replies held back under a row were revealed.
+        var isRevealed: (ThreadRowID) -> Bool = { _ in false }
+        /// Whether a widget renders at all; a hidden reply takes its own replies
+        /// with it, so no line ever points at an empty row.
+        var isShown: (AnyWidget) -> Bool = { _ in true }
+    }
+
+    /// Where a row goes and how the lines from it are drawn.
+    private struct Place {
+        let depth: Int
+        let parent: Int?
+        let leading: CGFloat
+        let lineStyle: ThreadConnectorStyle
+    }
+
     /// The visible rows in reading order: each reply follows its parent and comes
     /// before the parent's next sibling.
-    ///
-    /// - Parameters:
-    ///   - collapseAfter: the number of replies shown per level before a "more" row,
-    ///     `nil` to show every reply.
-    ///   - isExpanded: whether the replies of the widget with this id were revealed.
-    ///   - isShown: whether a widget renders at all; a hidden reply takes its own
-    ///     replies with it, so no line ever points at an empty row.
     static func rows(
         root: AnyWidget,
         replies: [ThreadReply],
-        collapseAfter: Int?,
-        isExpanded: (String) -> Bool,
-        isShown: (AnyWidget) -> Bool
+        style: ThreadConnectorStyle,
+        rules: Rules = Rules()
     ) -> [ThreadRow] {
-        guard isShown(root) else { return [] }
-        var rows = [ThreadRow(id: "0", kind: .widget(root), depth: 0, parent: nil)]
+        guard rules.isShown(root) else { return [] }
+        var rows: [ThreadRow] = []
 
-        func visit(_ replies: [ThreadReply], parentID: String, parentIndex: Int, depth: Int, path: String) {
-            let shown = replies.filter { isShown($0.widget) }
+        func append(_ widget: AnyWidget, id: ThreadRowID, replies: [ThreadReply], at place: Place) {
+            let (depth, parent, leading, lineStyle) = (place.depth, place.parent, place.leading, place.lineStyle)
+            let shown = replies.filter { rules.isShown($0.widget) }
+            let collapsed = rules.collapsible && !shown.isEmpty && rules.isCollapsed(id, parent == nil)
+            rows.append(ThreadRow(
+                id: id, kind: .widget(widget), depth: depth, parent: parent, leading: leading,
+                lineStyle: lineStyle, hasReplies: !shown.isEmpty, isCollapsed: collapsed
+            ))
+            guard !collapsed else { return }
+            let index = rows.count - 1
+            let childLeading = leading + CGFloat(lineStyle.indent)
             var limit = shown.count
-            if let collapseAfter, !isExpanded(parentID) {
+            if let collapseAfter = rules.collapseAfter, !rules.isRevealed(id) {
                 limit = min(limit, collapseAfter)
             }
-            for (offset, reply) in shown.prefix(limit).enumerated() {
-                let rowPath = "\(path).\(offset)"
-                rows.append(ThreadRow(id: rowPath, kind: .widget(reply.widget), depth: depth, parent: parentIndex))
-                visit(reply.replies, parentID: reply.widget.id, parentIndex: rows.count - 1, depth: depth + 1, path: rowPath)
+            var seen: [String: Int] = [:]
+            var childIDs: [ThreadRowID] = []
+            for reply in shown {
+                let occurrence = seen[reply.widget.id, default: 0]
+                seen[reply.widget.id] = occurrence + 1
+                childIDs.append(id.child(reply.widget.id, occurrence: occurrence))
+            }
+            for (reply, childID) in zip(shown, childIDs).prefix(limit) {
+                append(reply.widget, id: childID, replies: reply.replies, at: Place(
+                    depth: depth + 1, parent: index, leading: childLeading,
+                    lineStyle: lineStyle.applying(reply.connector)
+                ))
             }
             if shown.count > limit {
                 rows.append(ThreadRow(
-                    id: "\(path).more",
-                    kind: .more(parentID: parentID, hidden: shown.count - limit),
-                    depth: depth,
-                    parent: parentIndex
+                    id: id.more, kind: .more(hidden: shown.count - limit, firstHidden: childIDs[limit]),
+                    depth: depth + 1, parent: index, leading: childLeading,
+                    lineStyle: lineStyle, hasReplies: false, isCollapsed: false
                 ))
             }
         }
 
-        visit(replies, parentID: root.id, parentIndex: 0, depth: 1, path: "0")
+        append(root, id: .root(root.id), replies: replies, at: Place(depth: 0, parent: nil, leading: 0, lineStyle: style))
         return rows
     }
 }
@@ -80,19 +162,26 @@ enum ThreadRows {
 /// Every x is measured from the thread's leading edge. SwiftUI mirrors the drawn
 /// path in a right to left layout, so the same numbers serve both directions.
 enum ThreadGeometry {
-    /// Where a row sits vertically, as measured after layout.
+    /// Where a row sits, as measured after layout, and how its lines are drawn.
     struct Slot {
-        let depth: Int
         let parent: Int?
-        /// A "more" row anchors at its centre whatever the style says, because it
-        /// has no avatar to line up with.
-        let isMore: Bool
+        let leading: CGFloat
         let minY: CGFloat
         let height: CGFloat
+        let anchor: ThreadRowAnchor
+        let anchorOffset: CGFloat
+        /// The geometry of the lines that hang from this row.
+        let lineStyle: ThreadConnectorStyle
+
+        var anchorY: CGFloat {
+            ThreadGeometry.anchorY(minY: minY, height: height, anchor: anchor, offset: anchorOffset)
+        }
     }
 
     /// The short horizontal stroke from a parent's line to one child.
     struct Elbow: Equatable {
+        /// The index of the child row.
+        let child: Int
         /// The child's anchor: where the stroke meets the row.
         let y: CGFloat
         /// Where the stroke stops, at or after the line.
@@ -104,7 +193,8 @@ enum ThreadGeometry {
     /// One parent's vertical line and the elbows to each of its visible children.
     struct Connector: Equatable {
         let x: CGFloat
-        /// Where the vertical line starts, just below the parent's anchor.
+        /// Where the vertical line starts: just below the parent's anchor, and never
+        /// below the first elbow.
         let top: CGFloat
         /// In row order; the line ends at the last one.
         let elbows: [Elbow]
@@ -113,7 +203,35 @@ enum ThreadGeometry {
         var bottom: CGFloat { elbows.last?.y ?? top }
     }
 
-    /// The y of a row's anchor: its centre or its top, moved down by `anchor_offset`.
+    /// The part of the lines that belongs to one child: the stretch of the parent's
+    /// line down to the child's elbow, and the elbow. It comes and goes with the
+    /// child's row, and its numbers animate with the rows when they move.
+    struct Piece: Equatable {
+        /// The index of the child row.
+        let child: Int
+        let x: CGFloat
+        /// Where this stretch of the line starts: the line's top, or the elbow before.
+        let startY: CGFloat
+        let elbow: Elbow
+        /// Whether the line ends at this elbow; otherwise it runs on to the next child.
+        let isLast: Bool
+
+        /// The stretch of line and the elbow as one path.
+        var path: Path {
+            var path = Path()
+            path.move(to: CGPoint(x: x, y: startY))
+            if isLast {
+                ThreadGeometry.addElbow(elbow, from: x, to: &path)
+            } else {
+                path.addLine(to: CGPoint(x: x, y: elbow.y))
+                path.move(to: CGPoint(x: x, y: elbow.y - elbow.radius))
+                ThreadGeometry.addElbow(elbow, from: x, to: &path)
+            }
+            return path
+        }
+    }
+
+    /// The y of a row's anchor: its centre or its top, moved down by `offset`.
     static func anchorY(minY: CGFloat, height: CGFloat, anchor: ThreadRowAnchor, offset: CGFloat) -> CGFloat {
         switch anchor {
         case .top: minY + offset
@@ -123,60 +241,51 @@ enum ThreadGeometry {
 
     /// The connectors for every row that has visible children. Rows missing from
     /// `slots` (not measured yet) are skipped rather than guessed.
-    static func connectors(slots: [Int: Slot], style: ThreadConnectorStyle) -> [Connector] {
+    static func connectors(slots: [Int: Slot]) -> [Connector] {
         var children: [Int: [Int]] = [:]
         for (index, slot) in slots {
             if let parent = slot.parent { children[parent, default: []].append(index) }
         }
-        let indent = CGFloat(style.indent)
         return children.keys.sorted().compactMap { parentIndex in
             guard let parent = slots[parentIndex] else { return nil }
-            let x = CGFloat(parent.depth) * indent + CGFloat(style.lineOffset)
-            let parentAnchor = anchorY(of: parent, style: style)
+            let style = parent.lineStyle
+            let x = parent.leading + CGFloat(style.lineOffset)
             let ordered = children[parentIndex, default: []].sorted()
-            let anchors = ordered.compactMap { slots[$0] }.map { anchorY(of: $0, style: style) }
-            guard let last = anchors.last else { return nil }
-            let top = min(parentAnchor + CGFloat(style.lineStart), last)
-            let elbows = zip(ordered, anchors).compactMap { index, y -> Elbow? in
+            guard let first = ordered.first.flatMap({ slots[$0] }) else { return nil }
+            let top = min(parent.anchorY + CGFloat(style.lineStart), first.anchorY)
+            var previous = top
+            let elbows = ordered.compactMap { index -> Elbow? in
                 guard let child = slots[index] else { return nil }
-                let endX = max(x, CGFloat(child.depth) * indent + CGFloat(style.elbowEnd))
-                let radius = max(0, min(CGFloat(style.elbowRadius), endX - x, y - top))
-                return Elbow(y: y, endX: endX, radius: radius)
+                let y = child.anchorY
+                let endX = max(x, child.leading + CGFloat(style.elbowEnd))
+                let radius = max(0, min(CGFloat(style.elbowRadius), endX - x, y - previous))
+                previous = y
+                return Elbow(child: index, y: y, endX: endX, radius: radius)
             }
             return Connector(x: x, top: top, elbows: elbows)
         }
     }
 
-    /// One path holding every line and elbow, stroked once so a translucent
-    /// colour never doubles up where an elbow leaves the line.
-    static func path(for connectors: [Connector]) -> Path {
-        var path = Path()
-        for connector in connectors {
-            guard let last = connector.elbows.last else { continue }
-            path.move(to: CGPoint(x: connector.x, y: connector.top))
-            addElbow(last, from: connector.x, to: &path)
-            for elbow in connector.elbows.dropLast() {
-                path.move(to: CGPoint(x: connector.x, y: elbow.y - elbow.radius))
-                addElbow(elbow, from: connector.x, to: &path)
+    /// Splits every connector into one piece per child, so the line to a child
+    /// appears and disappears with that child's row.
+    static func pieces(for connectors: [Connector]) -> [Piece] {
+        connectors.flatMap { connector in
+            var previous = connector.top
+            return connector.elbows.enumerated().map { offset, elbow in
+                defer { previous = elbow.y }
+                return Piece(
+                    child: elbow.child,
+                    x: connector.x,
+                    startY: previous,
+                    elbow: elbow,
+                    isLast: offset == connector.elbows.count - 1
+                )
             }
         }
-        return path
-    }
-
-    private static func anchorY(of slot: Slot, style: ThreadConnectorStyle) -> CGFloat {
-        if slot.isMore {
-            return anchorY(minY: slot.minY, height: slot.height, anchor: .center, offset: 0)
-        }
-        return anchorY(
-            minY: slot.minY,
-            height: slot.height,
-            anchor: style.rowAnchor,
-            offset: CGFloat(style.anchorOffset)
-        )
     }
 
     /// Continues the path down the line to the elbow's corner, around it, and out to its end.
-    private static func addElbow(_ elbow: Elbow, from x: CGFloat, to path: inout Path) {
+    static func addElbow(_ elbow: Elbow, from x: CGFloat, to path: inout Path) {
         let corner = CGPoint(x: x, y: elbow.y)
         let end = CGPoint(x: elbow.endX, y: elbow.y)
         if elbow.radius > 0 {

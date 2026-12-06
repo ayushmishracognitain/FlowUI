@@ -32,6 +32,7 @@ public struct WidgetLayoutModifier: ViewModifier {
                 .background { backgroundFill }
                 .flowClipped(when: isRounded, to: clipShape)
                 .overlay { borderOverlay }
+                .modifier(WidgetShadowModifier(shadow: layout.shadow))
                 .padding((layout.margin ?? .zero).edgeInsets)
         }
     }
@@ -47,6 +48,7 @@ public struct WidgetLayoutModifier: ViewModifier {
             .background { backgroundFill }
             .flowClipped(when: isRounded, to: clipShape)
             .overlay { borderOverlay }
+            .modifier(WidgetShadowModifier(shadow: layout.shadow))
             .padding((layout.margin ?? .zero).edgeInsets)
     }
 
@@ -60,6 +62,7 @@ public struct WidgetLayoutModifier: ViewModifier {
             .background { backgroundFill }
             .flowClipped(when: isRounded, to: clipShape)
             .overlay { borderOverlay }
+            .modifier(WidgetShadowModifier(shadow: layout.shadow))
             .padding((layout.margin ?? .zero).edgeInsets)
     }
 
@@ -102,6 +105,36 @@ public struct WidgetLayoutModifier: ViewModifier {
             } else {
                 clipShape.strokeBorder(color, lineWidth: width)
             }
+        }
+    }
+}
+
+/// Draws `shadow` around the finished chrome, after the corner clipping so the
+/// shadow is not cut off. Without a shadow the view is returned untouched, so a
+/// layout without the key renders exactly as before.
+private struct WidgetShadowModifier: ViewModifier {
+    let shadow: ShadowData?
+    @Environment(\.flowTheme) private var theme
+
+    /// The colour when the backend sends none: black at 12 percent.
+    static let defaultColor = Color.black.opacity(0.12)
+    /// The blur radius when the backend sends none.
+    static let defaultRadius: Double = 2
+
+    func body(content: Content) -> some View {
+        if let shadow {
+            // One shadow for the whole card: without the group every subview would
+            // cast its own.
+            content
+                .compositingGroup()
+                .shadow(
+                    color: theme.color(shadow.color, fallback: Self.defaultColor),
+                    radius: CGFloat(shadow.radius ?? Self.defaultRadius),
+                    x: CGFloat(shadow.x ?? 0),
+                    y: CGFloat(shadow.y ?? 0)
+                )
+        } else {
+            content
         }
     }
 }
