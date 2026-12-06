@@ -67,7 +67,7 @@ import FlowRender
 ///   }
 /// }
 /// ```
-public struct ThreadContent: WidgetContent {
+public struct FlowThreadContent: WidgetContent {
     /// The `type` string a backend sends.
     public static let widgetType = "thread"
     /// The deepest level a reply may sit at; the root is level 0. Deeper replies,
@@ -78,14 +78,14 @@ public struct ThreadContent: WidgetContent {
     /// The top row every reply hangs from. Required: a thread without it is malformed.
     public let root: AnyWidget
     /// The direct replies to the root, each with its own replies.
-    public let replies: [ThreadReply]
+    public let replies: [FlowThreadReply]
     /// The lines and their geometry.
-    public let connector: ThreadConnectorStyle
+    public let connector: FlowThreadConnectorStyle
     /// An optional line between rows, starting `insets.left` from each row's leading edge.
     public let divider: SeparatorData?
-    /// Whether a row with replies opens and closes them. See `ThreadWidget` for how.
+    /// Whether a row with replies opens and closes them. See `FlowThreadWidget` for how.
     public let collapsible: Bool
-    /// The colour of the open and close chevron. The theme's secondary text colour when absent.
+    /// The color of the open and close chevron. The theme's secondary text color when absent.
     public let chevronColor: ColorData?
     /// Whether the root starts closed when `collapsible`. Replies with replies start open.
     public let initiallyCollapsed: Bool
@@ -123,8 +123,8 @@ public struct ThreadContent: WidgetContent {
     /// Creates a thread. Replies deeper than `maximumDepth` are dropped.
     public init(
         root: AnyWidget,
-        replies: [ThreadReply] = [],
-        connector: ThreadConnectorStyle = ThreadConnectorStyle(),
+        replies: [FlowThreadReply] = [],
+        connector: FlowThreadConnectorStyle = FlowThreadConnectorStyle(),
         divider: SeparatorData? = nil,
         collapsible: Bool = false,
         initiallyCollapsed: Bool = false,
@@ -171,8 +171,9 @@ public struct ThreadContent: WidgetContent {
         }
         self.init(
             root: root,
-            replies: container.lenient(LossyArray<ThreadReply>.self, forKey: .replies)?.elements ?? [],
-            connector: container.lenient(ThreadConnectorStyle.self, forKey: .connector) ?? ThreadConnectorStyle(),
+            replies: container.lenient(LossyArray<FlowThreadReply>.self, forKey: .replies)?.elements ?? [],
+            connector: container.lenient(FlowThreadConnectorStyle.self, forKey: .connector)
+                ?? FlowThreadConnectorStyle(),
             divider: container.lenient(SeparatorData.self, forKey: .divider),
             collapsible: container.lenient(Bool.self, forKey: .collapsible) ?? false,
             initiallyCollapsed: container.lenient(Bool.self, forKey: .initiallyCollapsed) ?? false,
@@ -194,14 +195,14 @@ public struct ThreadContent: WidgetContent {
 
     /// `replies` sitting at `level`, without anything past `maximumDepth`. A thread
     /// nested as a reply counts from the level it sits at.
-    static func limit(_ replies: [ThreadReply], fromLevel level: Int, dropped: inout Int) -> [ThreadReply] {
+    static func limit(_ replies: [FlowThreadReply], fromLevel level: Int, dropped: inout Int) -> [FlowThreadReply] {
         guard level <= maximumDepth else {
             dropped += replies.reduce(0) { $0 + $1.count }
             return []
         }
-        var kept: [ThreadReply] = []
+        var kept: [FlowThreadReply] = []
         for reply in replies {
-            kept.append(ThreadReply(
+            kept.append(FlowThreadReply(
                 widget: limitNested(reply.widget, atLevel: level, dropped: &dropped),
                 replies: limit(reply.replies, fromLevel: level + 1, dropped: &dropped),
                 connector: reply.connector
@@ -211,7 +212,7 @@ public struct ThreadContent: WidgetContent {
     }
 
     private static func limitNested(_ widget: AnyWidget, atLevel level: Int, dropped: inout Int) -> AnyWidget {
-        guard let nested = widget.content as? ThreadContent else { return widget }
+        guard let nested = widget.content as? FlowThreadContent else { return widget }
         let replies = limit(nested.replies, fromLevel: level + 1, dropped: &dropped)
         return AnyWidget(
             id: widget.id,
@@ -219,7 +220,7 @@ public struct ThreadContent: WidgetContent {
             layout: widget.layout,
             actions: widget.actions,
             tracking: widget.tracking,
-            content: ThreadContent(
+            content: FlowThreadContent(
                 root: nested.root,
                 replies: replies,
                 connector: nested.connector,
@@ -242,13 +243,13 @@ public struct ThreadContent: WidgetContent {
 /// ```jsonc
 /// { "widget": { "type": "title_block", "data": { "title": "Agreed" } }, "replies": [ ] }
 /// ```
-public struct ThreadReply: Decodable, Sendable {
+public struct FlowThreadReply: Decodable, Sendable {
     /// The reply's row. Any registered widget type.
     public let widget: AnyWidget
     /// Replies to this reply, one level deeper.
-    public let replies: [ThreadReply]
+    public let replies: [FlowThreadReply]
     /// Geometry for the lines from this reply to its replies, over what it inherits.
-    public let connector: ThreadConnectorOverride?
+    public let connector: FlowThreadConnectorOverride?
 
     private enum CodingKeys: String, CodingKey {
         case widget
@@ -257,7 +258,7 @@ public struct ThreadReply: Decodable, Sendable {
     }
 
     /// Creates a reply.
-    public init(widget: AnyWidget, replies: [ThreadReply] = [], connector: ThreadConnectorOverride? = nil) {
+    public init(widget: AnyWidget, replies: [FlowThreadReply] = [], connector: FlowThreadConnectorOverride? = nil) {
         self.widget = widget
         self.replies = replies
         self.connector = connector
@@ -268,14 +269,14 @@ public struct ThreadReply: Decodable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             widget: try container.decode(AnyWidget.self, forKey: .widget),
-            replies: container.lenient(LossyArray<ThreadReply>.self, forKey: .replies)?.elements ?? [],
-            connector: container.lenient(ThreadConnectorOverride.self, forKey: .connector)
+            replies: container.lenient(LossyArray<FlowThreadReply>.self, forKey: .replies)?.elements ?? [],
+            connector: container.lenient(FlowThreadConnectorOverride.self, forKey: .connector)
         )
     }
 
     /// This reply and every reply under it, those of a nested thread included.
     var count: Int {
-        let nested = (widget.content as? ThreadContent)?.replies.reduce(0) { $0 + $1.count } ?? 0
+        let nested = (widget.content as? FlowThreadContent)?.replies.reduce(0) { $0 + $1.count } ?? 0
         return 1 + nested + replies.reduce(0) { $0 + $1.count }
     }
 }

@@ -21,7 +21,7 @@ import FlowCore
 /// `\.flowLayoutContext`. What it does with the measurement is chosen by the
 /// payload: a page that declares `layout.split` shows two panes once its container
 /// is wide enough, and a page with `max_content_width` (or a host opt in through
-/// `.flowMaxContentWidth(_:)`) caps and centres its content. A page with neither
+/// `.flowMaxContentWidth(_:)`) caps and centers its content. A page with neither
 /// renders one full width column at every size.
 ///
 /// ```swift
@@ -41,6 +41,7 @@ public struct FlowPageView<LoadingView: View>: View {
     @Environment(\.flowHostMaxContentWidth) private var hostMaxContentWidth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.flowNavigationPlacement) private var navigationPlacement
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates a page with a custom loading view. Pass a preconfigured dispatcher
     /// to add host handlers (deeplinks, custom action types); omitting it uses the
@@ -87,14 +88,21 @@ public struct FlowPageView<LoadingView: View>: View {
                 .environment(\.flowStateStore, store.stateStore)
                 .environment(\.flowDispatcher, dispatcher)
                 .environment(\.flowActionRelay, relay(sheetID: sheet.id))
+                .overlay(alignment: .bottom) {
+                    // The sheet covers the page, so its toast shows here meanwhile.
+                    if let toast = presenter.toast, toastPlacement == .sheet {
+                        ToastView(toast: toast)
+                    }
+                }
+                .animation(ToastView.animation(reduceMotion: reduceMotion), value: presenter.toast?.id)
         }
         .overlay(alignment: .bottom) {
-            // A page showing two panes centres the toast over its primary pane instead.
-            if let toast = presenter.toast, !showsPanes {
+            // A page showing two panes centers the toast over its primary pane instead.
+            if let toast = presenter.toast, toastPlacement == .page {
                 ToastView(toast: toast)
             }
         }
-        .animation(.spring(duration: 0.3), value: presenter.toast?.id)
+        .animation(ToastView.animation(reduceMotion: reduceMotion), value: presenter.toast?.id)
         .task {
             if case .loading = store.state, store.page == nil {
                 await store.loadInitial()
@@ -136,7 +144,13 @@ public struct FlowPageView<LoadingView: View>: View {
     /// that declares a split, so no other page re-renders when a threshold is crossed.
     private var showsPanes: Bool {
         guard store.page?.layout?.split != nil else { return false }
-        return layout.traits.showsPanes
+        return layout.traits(for: splitInput).showsPanes
+    }
+
+    /// Where the presenter's toast is drawn: over the presented sheet while there
+    /// is one, else over the page or its primary pane.
+    private var toastPlacement: ToastPlacement {
+        ToastPlacement.current(isSheetPresented: presenter.activeSheet != nil, showsPanes: showsPanes)
     }
 
     private var sheetBinding: Binding<SheetModel?> {
@@ -168,11 +182,11 @@ public struct FlowPageView<LoadingView: View>: View {
     @ViewBuilder
     private func loadedContent(_ page: PageModel) -> some View {
         if let split = page.layout?.split {
-            if layout.traits.showsPanes {
+            if layout.traits(for: splitInput).showsPanes {
                 PagePanes(
                     page: page,
                     split: split,
-                    toast: presenter.toast,
+                    toast: toastPlacement == .primaryPane ? presenter.toast : nil,
                     refreshes: page.refresh?.pullToRefresh ?? false,
                     resetKey: store.currentPageID,
                     isSwitching: store.isSwitchingPage
@@ -224,7 +238,7 @@ public struct FlowPageView<LoadingView: View>: View {
 
     /// `max_content_width`: the scroll view stays full width, so backgrounds,
     /// indicators and gestures run edge to edge, while a column inside it is capped
-    /// and centred. Sticky bar content follows the column.
+    /// and centered. Sticky bar content follows the column.
     @ViewBuilder
     private func cappedColumn(_ page: PageModel, cap: CGFloat) -> some View {
         if let header = page.header, header.sticky {
@@ -269,11 +283,14 @@ public struct FlowPageView<LoadingView: View>: View {
         PageBarStack(bar: bar, contentCap: contentCap)
     }
 
+    /// Fetches the next page when it appears, and again whenever a load, refresh
+    /// or switch shows new content while it stays on screen, which is what a new
+    /// page too short to scroll needs to load its own next page.
     private var paginationSentinel: some View {
         ProgressView()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .task {
+            .task(id: store.contentGeneration) {
                 await store.loadNextPage()
             }
     }
@@ -341,7 +358,14 @@ struct SwitchIndicator: View {
         )
     }
 
+    /// How the indicator appears once its delay is over: a short fade, or at once
+    /// with Reduce Motion on.
+    static func appearance(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeIn(duration: 0.15)
+    }
+
     @State private var isVisible = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ProgressView()
@@ -354,7 +378,7 @@ struct SwitchIndicator: View {
             .accessibilityLabel(Self.label)
             .task {
                 try? await Task.sleep(for: .milliseconds(300))
-                withAnimation(.easeIn(duration: 0.15)) { isVisible = true }
+                withAnimation(Self.appearance(reduceMotion: reduceMotion)) { isVisible = true }
             }
     }
 }

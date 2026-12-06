@@ -6,7 +6,7 @@ import FlowCore
 struct ContainerMetrics: Equatable, Sendable {
     /// The size of the container in points, keyboard excluded.
     var size: CGSize
-    /// The fold dividing the container, in its own coordinates, or `nil` for none.
+    /// The fold dividing the container, measured from its leading edge, or `nil` for none.
     var fold: FoldRegion?
 
     /// The value before the first measurement.
@@ -18,14 +18,16 @@ struct ContainerMetrics: Equatable, Sendable {
         size.width.isFinite && size.height.isFinite && size.width > 0 && size.height > 0
     }
 
-    /// Reads the metrics of the view a geometry proxy describes.
-    static func read(from proxy: GeometryProxy, readsFold: Bool) -> ContainerMetrics {
+    /// Reads the metrics of the view a geometry proxy describes, with the fold
+    /// measured from the leading edge of `layoutDirection`.
+    static func read(from proxy: GeometryProxy, readsFold: Bool, layoutDirection: LayoutDirection) -> ContainerMetrics {
         let size = proxy.size
         guard readsFold else { return ContainerMetrics(size: size, fold: nil) }
         let fold = FoldRegionReader.normalized(
             FoldRegionReader.activeDivision(in: proxy),
             containerSize: size,
-            containerOriginInGlobal: proxy.frame(in: .global).origin
+            containerOriginInGlobal: proxy.frame(in: .global).origin,
+            layoutDirection: layoutDirection
         )
         return ContainerMetrics(size: size, fold: fold)
     }
@@ -61,7 +63,7 @@ struct LayoutTraits: Equatable, Sendable {
 /// What the split rule needs to know about a page besides its container size.
 /// Every value is a constant of the payload or of the user's text size, never a measurement.
 struct SplitInput: Equatable, Sendable {
-    var split: PageSplit?
+    var split: FlowPageSplit?
     var hasPrimary: Bool
     var hasSecondary: Bool
     var paginates: Bool
@@ -76,7 +78,7 @@ struct SplitInput: Equatable, Sendable {
         isAccessibilityTextSize: false
     )
 
-    init(split: PageSplit?, hasPrimary: Bool, hasSecondary: Bool, paginates: Bool, isAccessibilityTextSize: Bool) {
+    init(split: FlowPageSplit?, hasPrimary: Bool, hasSecondary: Bool, paginates: Bool, isAccessibilityTextSize: Bool) {
         self.split = split
         self.hasPrimary = hasPrimary
         self.hasSecondary = hasSecondary
@@ -138,7 +140,7 @@ extension FlowLayoutResolver {
     }
 
     /// The pane widths for a container, around the fold when there is one.
-    static func paneWidths(containerWidth: CGFloat, split: PageSplit, fold: FoldRegion?) -> PaneWidths {
+    static func paneWidths(containerWidth: CGFloat, split: FlowPageSplit, fold: FoldRegion?) -> PaneWidths {
         let widths = paneWidths(
             containerWidth: containerWidth,
             primaryFraction: CGFloat(split.primaryFraction),
@@ -176,7 +178,7 @@ extension FlowLayoutResolver {
     static func paneContext(
         _ container: FlowLayoutContext,
         pane: FlowPane,
-        split: PageSplit,
+        split: FlowPageSplit,
         fold: FoldRegion?
     ) -> FlowLayoutContext {
         let widths = paneWidths(containerWidth: container.containerSize.width, split: split, fold: fold)
@@ -190,7 +192,7 @@ extension FlowLayoutResolver {
 
     /// The cap of the content column: the page's own `max_content_width`, else the
     /// host's opt in, else none. A value that is not a finite length above zero is none.
-    static func maxContentWidth(page: PageLayout?, host: CGFloat?) -> CGFloat? {
+    static func maxContentWidth(page: FlowPageLayout?, host: CGFloat?) -> CGFloat? {
         if let declared = page?.maxContentWidth, declared.isFinite, declared > 0 {
             return CGFloat(declared)
         }

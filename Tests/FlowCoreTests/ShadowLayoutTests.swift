@@ -15,7 +15,7 @@ final class ShadowLayoutTests: XCTestCase {
         { "corner_radius": 18,
           "shadow": { "color": { "hex": "#0F000000", "dark_hex": "#80000000" }, "radius": 1, "x": 0, "y": 1 } }
         """, diagnostics: diagnostics)
-        XCTAssertEqual(layout.shadow, ShadowData(
+        XCTAssertEqual(layout.shadow, FlowShadowData(
             color: ColorData(hex: "#0F000000", darkHex: "#80000000"), radius: 1, x: 0, y: 1
         ))
         XCTAssertTrue(diagnostics.notices.isEmpty)
@@ -43,7 +43,7 @@ final class ShadowLayoutTests: XCTestCase {
         let diagnostics = DecodeDiagnostics()
         let layout = try decodeLayout(#"{ "shadow": { "color": 3, "radius": -2, "x": "left", "y": 1 } }"#,
                                       diagnostics: diagnostics)
-        XCTAssertEqual(layout.shadow, ShadowData(y: 1))
+        XCTAssertEqual(layout.shadow, FlowShadowData(y: 1))
         XCTAssertTrue(diagnostics.notices.isEmpty)
     }
 }

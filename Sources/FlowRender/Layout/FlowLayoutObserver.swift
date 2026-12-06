@@ -47,6 +47,18 @@ final class FlowLayoutObserver {
         refreshTraits()
     }
 
+    /// The traits for a page with this split input.
+    ///
+    /// They are `traits` once `configure(_:)` has seen the input. Until then, in
+    /// the update where a new page lands, they are worked out from the measured
+    /// size, so the page's first frame already has its final layout instead of
+    /// one frame of the previous page's. Only that update reads the continuous
+    /// metrics.
+    func traits(for input: SplitInput) -> LayoutTraits {
+        guard input != splitInput else { return traits }
+        return FlowLayoutResolver.traits(size: metrics.size, splitInput: input)
+    }
+
     private func refreshTraits() {
         let next = FlowLayoutResolver.traits(size: metrics.size, splitInput: splitInput)
         guard next != traits else { return }
@@ -96,13 +108,15 @@ struct LayoutProbe: View {
     let observer: FlowLayoutObserver
     /// Whether to read the fold. Sheets do not, because they never show panes.
     var readsFold = true
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let readsFold = readsFold
+        let layoutDirection = layoutDirection
         Color.clear
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .onGeometryChange(for: ContainerMetrics.self) { proxy in
-                ContainerMetrics.read(from: proxy, readsFold: readsFold)
+                ContainerMetrics.read(from: proxy, readsFold: readsFold, layoutDirection: layoutDirection)
             } action: { reading in
                 observer.record(reading)
             }
@@ -127,7 +141,7 @@ struct LayoutContextInjector: ViewModifier {
 /// Narrows `\.flowLayoutContext` to one pane of a split page.
 struct PaneContextInjector: ViewModifier {
     let pane: FlowPane
-    let split: PageSplit
+    let split: FlowPageSplit
     @Environment(\.flowLayoutContext) private var container
     @Environment(\.flowFoldRegion) private var fold
 

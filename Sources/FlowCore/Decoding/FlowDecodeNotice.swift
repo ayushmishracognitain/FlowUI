@@ -5,7 +5,7 @@ import Foundation
 /// A notice never means content was lost. It reports a value that was ignored or
 /// adjusted, such as an optional layout key of the wrong type or a section id that
 /// had to be renamed, so the JSON can be fixed while the page keeps rendering.
-public struct DecodeNotice: Identifiable, Sendable {
+public struct FlowDecodeNotice: Identifiable, Sendable {
     /// What kind of adjustment the decoder made.
     ///
     /// Codes are a struct with static members so later versions can add codes
@@ -23,6 +23,9 @@ public struct DecodeNotice: Identifiable, Sendable {
         public static let keyIgnored = Code(rawValue: "key_ignored")
         /// A section claimed an id an earlier section already holds, so the later one was renamed.
         public static let duplicateSectionID = Code(rawValue: "duplicate_section_id")
+        /// The page declares `layout.split` and also paginates. The split stays in
+        /// the model, but the renderer shows the page as one column.
+        public static let splitRefused = Code(rawValue: "split_refused")
     }
 
     /// A unique identity for list rendering in debugging tools.

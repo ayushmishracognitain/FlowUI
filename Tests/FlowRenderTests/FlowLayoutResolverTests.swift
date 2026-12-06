@@ -139,7 +139,7 @@ final class FlowLayoutResolverTests: XCTestCase {
     // MARK: - Split decision
 
     private func decide(
-        _ split: PageSplit? = PageSplit(from: .expanded, primaryFraction: 0.5),
+        _ split: FlowPageSplit? = FlowPageSplit(from: .expanded, primaryFraction: 0.5),
         width: CGFloat,
         height: CGFloat = 800,
         hasPrimary: Bool = true,
@@ -169,10 +169,10 @@ final class FlowLayoutResolverTests: XCTestCase {
             ("no secondary", (decide(width: 867, hasSecondary: false), .single(.paneEmpty))),
             ("no primary", (decide(width: 867, hasPrimary: false), .single(.paneEmpty))),
             ("accessibility text", (decide(width: 867, accessibility: true), .single(.accessibilityTextSize))),
-            ("medium declared", (decide(PageSplit(from: .medium), width: 669), .split)),
+            ("medium declared", (decide(FlowPageSplit(from: .medium), width: 669), .split)),
             (
                 "pane too narrow",
-                (decide(PageSplit(from: .expanded, primaryFraction: 0.25), width: 867), .single(.paneTooNarrow))
+                (decide(FlowPageSplit(from: .expanded, primaryFraction: 0.25), width: 867), .single(.paneTooNarrow))
             )
         ]
         for row in table {
@@ -257,7 +257,7 @@ final class FlowLayoutResolverTests: XCTestCase {
             }
             for height: CGFloat in [400, 900] {
                 _ = decide(width: width, height: height)
-                _ = decide(PageSplit(from: .medium, primaryFraction: 0.75), width: width, height: height)
+                _ = decide(FlowPageSplit(from: .medium, primaryFraction: 0.75), width: width, height: height)
             }
             let panes = FlowLayoutResolver.paneWidths(
                 containerWidth: width,

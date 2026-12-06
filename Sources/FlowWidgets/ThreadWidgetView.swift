@@ -8,7 +8,9 @@ import FlowRender
 /// the way an `accordion` does, with the same spring, and a chevron at its
 /// trailing edge points towards that edge when closed and down when open. The
 /// chevron sits in a 44 point strip added to the trailing side of the row's own
-/// padding, so the row's background runs under it.
+/// padding, so the row's background runs under it. The strip and the chevron grow
+/// with the user's text size. With Reduce Motion on, rows open, close and appear
+/// at once, without the spring.
 ///
 /// - The root is the toggle as a whole. Its own `tap` action is ignored, so a root
 ///   that also draws its own chevron should turn it off.
@@ -18,32 +20,92 @@ import FlowRender
 /// VoiceOver hears the state as "Expanded" or "Collapsed" with a hint to toggle,
 /// and focus stays on the row. The open state is kept in the page's widget state
 /// under the thread's id and the row's path, so it survives a fold, a rotation and
-/// scrolling away.
+/// scrolling away. Each row's widget keeps its own widget state in a scope of the
+/// thread's id and the row's path, so a reply id that repeats in another thread
+/// or elsewhere on the page never shares state with it.
 ///
 /// A closed row has no line under it. Rows that come and go fade while the rows
 /// around them move, and the lines move and fade with them in the same animation,
 /// so a line never points at a row that is not on screen.
-public struct ThreadWidget: WidgetView {
-    private let content: ThreadContent
+public struct FlowThreadWidget: WidgetView {
+    private let content: FlowThreadContent
     private let context: WidgetContext
 
     @Environment(\.flowRegistry) private var registry
     @Environment(\.flowTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedRow: ThreadRowID?
+    /// The width of the chevron strip at the user's text size.
+    @ScaledMetric(relativeTo: .body) private var toggleStripWidth = FlowThreadWidget.toggleWidth
+    /// The chevron's point size at the user's text size.
+    @ScaledMetric(relativeTo: .body) private var chevronPointSize = CGFloat(FlowThreadWidget.chevronSize)
 
     /// The animation an `accordion` opens and closes with.
     static let animation = Animation.spring(duration: 0.3)
-    /// The width of the strip that holds a row's open and close chevron.
+    /// The width of the strip that holds a row's open and close chevron, at the
+    /// default text size. It grows with the user's text size.
     static let toggleWidth: Double = 44
+    /// The chevron's point size at the default text size. It grows with the user's text size.
+    static let chevronSize: Double = 13
 
-    /// The text of a "more" row when the payload sends no `more_title`, from the
-    /// module's strings table. `{count}` stays in every translation.
-    static var defaultMoreTitle: String {
+    /// How rows open, close and appear: the `accordion` spring, or no animation
+    /// with Reduce Motion on, since the spring moves every row below.
+    static func animation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : animation
+    }
+
+    /// The text of a "more" row for `count` hidden replies when the payload sends
+    /// no `more_title`, from the module's strings tables. The plural rule lives in
+    /// `Localizable.stringsdict`, so each language inflects it its own way.
+    static func defaultMoreTitle(count: Int) -> String {
         String(
-            localized: "Show {count} more",
+            localized: "Show \(count) more",
             bundle: .module,
-            comment: "Thread row that reveals hidden replies. {count} is their number; keep it as is."
+            comment: "Thread row that reveals hidden replies. The number is how many are hidden."
+        )
+    }
+
+    /// The text of a "more" row: the payload's `more_title` with `{count}` filled
+    /// in, else the localized default for `count`.
+    static func moreTitleText(_ moreTitle: TextData?, count: Int) -> String {
+        guard let moreTitle else { return defaultMoreTitle(count: count) }
+        return moreTitle.text.replacingOccurrences(of: "{count}", with: String(count))
+    }
+
+    /// What VoiceOver says for a closed row with replies.
+    static var collapsedValue: String {
+        String(
+            localized: "Collapsed",
+            bundle: .module,
+            comment: "Accessibility value of a thread row whose replies are hidden."
+        )
+    }
+
+    /// What VoiceOver says for an open row with replies.
+    static var expandedValue: String {
+        String(
+            localized: "Expanded",
+            bundle: .module,
+            comment: "Accessibility value of a thread row whose replies show."
+        )
+    }
+
+    /// The hint VoiceOver gives for a row, or its chevron, that opens and closes replies.
+    static var toggleHint: String {
+        String(
+            localized: "Shows or hides the replies",
+            bundle: .module,
+            comment: "Accessibility hint of a thread row, or its chevron, that opens and closes its replies."
+        )
+    }
+
+    /// The label VoiceOver reads for the chevron of a reply that has its own tap action.
+    static var repliesLabel: String {
+        String(
+            localized: "Replies",
+            bundle: .module,
+            comment: "Accessibility label of the chevron that opens and closes a thread reply's own replies."
         )
     }
 
@@ -58,7 +120,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     /// Creates the view for a decoded thread.
-    public init(content: ThreadContent, context: WidgetContext) {
+    public init(content: FlowThreadContent, context: WidgetContext) {
         self.content = content
         self.context = context
     }
@@ -115,6 +177,7 @@ public struct ThreadWidget: WidgetView {
                 moreRow(row, hidden: hidden, firstHidden: firstHidden)
             }
         }
+        .environment(\.flowStateStore, context.state.scoped(Self.stateScope(threadID: context.widgetID, row: row.id)))
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) {
             if let divider = content.divider, !isLast {
@@ -127,9 +190,9 @@ public struct ThreadWidget: WidgetView {
 
     @ViewBuilder
     private func toggleRow(_ widget: AnyWidget, row: ThreadRow) -> some View {
-        let shown = Self.toggleWidget(widget, isRoot: row.parent == nil)
+        let shown = Self.toggleWidget(widget, isRoot: row.parent == nil, stripWidth: toggleStripWidth)
         let trailing = CGFloat(widget.layout.padding?.right ?? 0)
-        let state = Text(row.isCollapsed ? "Collapsed" : "Expanded")
+        let state = Text(verbatim: row.isCollapsed ? Self.collapsedValue : Self.expandedValue)
         if Self.togglesAsWhole(widget, isRoot: row.parent == nil) {
             WidgetRowView(shown)
                 .overlay(alignment: .trailing) {
@@ -142,7 +205,7 @@ public struct ThreadWidget: WidgetView {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityValue(state)
-                .accessibilityHint(Text("Shows or hides the replies"))
+                .accessibilityHint(Text(verbatim: Self.toggleHint))
                 .accessibilityAction { toggle(row) }
                 .modifier(RevealFocus(focus: $focusedRow, row: row.id, isOn: content.collapseAfter != nil))
         } else {
@@ -155,9 +218,9 @@ public struct ThreadWidget: WidgetView {
                         chevron(collapsed: row.isCollapsed)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Replies"))
+                    .accessibilityLabel(Text(verbatim: Self.repliesLabel))
                     .accessibilityValue(state)
-                    .accessibilityHint(Text("Shows or hides the replies"))
+                    .accessibilityHint(Text(verbatim: Self.toggleHint))
                     .padding(.trailing, trailing)
                 }
         }
@@ -166,24 +229,24 @@ public struct ThreadWidget: WidgetView {
     /// Points towards the trailing edge when closed and turns to point down when open.
     private func chevron(collapsed: Bool) -> some View {
         Image(systemName: "chevron.forward")
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: chevronPointSize, weight: .semibold))
             .foregroundStyle(theme.color(content.chevronColor, fallback: theme.defaults.secondaryTextColor))
             .rotationEffect(.degrees(Self.chevronAngle(collapsed: collapsed, layoutDirection: layoutDirection)))
-            .frame(width: CGFloat(Self.toggleWidth), height: CGFloat(Self.toggleWidth))
+            .frame(width: CGFloat(toggleStripWidth), height: CGFloat(toggleStripWidth))
             .contentShape(Rectangle())
     }
 
     private func moreRow(_ row: ThreadRow, hidden: Int, firstHidden: ThreadRowID) -> some View {
-        let title = content.moreTitle ?? TextData(text: Self.defaultMoreTitle)
+        let title = content.moreTitle
         return Button {
-            withAnimation(Self.animation) {
+            withAnimation(Self.animation(reduceMotion: reduceMotion)) {
                 context.state.set(true, widgetID: context.widgetID, key: Self.revealKey(parentOf: row.id))
             }
             Task { @MainActor in focusedRow = firstHidden }
         } label: {
-            Text(title.text.replacingOccurrences(of: "{count}", with: String(hidden)))
-                .font(theme.font(title.font, fallback: .subheadline.weight(.semibold)))
-                .foregroundStyle(theme.color(title.color, fallback: theme.defaults.accentColor))
+            Text(verbatim: Self.moreTitleText(title, count: hidden))
+                .font(theme.font(title?.font, fallback: .subheadline.weight(.semibold)))
+                .foregroundStyle(theme.color(title?.color, fallback: theme.defaults.accentColor))
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
         }
@@ -192,7 +255,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     private func toggle(_ row: ThreadRow) {
-        withAnimation(Self.animation) {
+        withAnimation(Self.animation(reduceMotion: reduceMotion)) {
             context.state.set(!row.isCollapsed, widgetID: context.widgetID, key: Self.collapseKey(row.id))
         }
     }
@@ -213,13 +276,14 @@ public struct ThreadWidget: WidgetView {
         isRoot || widget.actions.tap == nil
     }
 
-    /// The row as the thread shows it when it opens and closes: `toggleWidth` more
-    /// trailing padding, so its background runs under the chevron and its content
-    /// stays clear of it, and for the root no `tap` action, since the row is the toggle.
-    static func toggleWidget(_ widget: AnyWidget, isRoot: Bool) -> AnyWidget {
+    /// The row as the thread shows it when it opens and closes: `stripWidth` more
+    /// trailing padding (the chevron strip at the user's text size), so its
+    /// background runs under the chevron and its content stays clear of it, and
+    /// for the root no `tap` action, since the row is the toggle.
+    static func toggleWidget(_ widget: AnyWidget, isRoot: Bool, stripWidth: Double = toggleWidth) -> AnyWidget {
         var layout = widget.layout
         var padding = layout.padding ?? .zero
-        padding.right += toggleWidth
+        padding.right += stripWidth
         layout.padding = padding
         var actions = widget.actions
         if isRoot {
@@ -233,6 +297,14 @@ public struct ThreadWidget: WidgetView {
             tracking: widget.tracking,
             content: widget.content
         )
+    }
+
+    /// The scope of the widget state of one row's widget: the thread's id and the
+    /// row's path. Ids inside a thread are not made unique on the page, so two
+    /// threads, or a thread and the page, may repeat one; scoped, each keeps its
+    /// own state. The widget still sees, and sends with its actions, its own id.
+    static func stateScope(threadID: String, row: ThreadRowID) -> String {
+        ["thread", threadID, row.key].joined(separator: "\u{1F}")
     }
 
     /// The key under the thread's widget id that records whether a row is closed.
@@ -254,7 +326,7 @@ public struct ThreadWidget: WidgetView {
     }
 
     /// What decides which rows show, read from the page's widget state.
-    static func rules(for content: ThreadContent, state: WidgetStateStore, widgetID: String,
+    static func rules(for content: FlowThreadContent, state: WidgetStateStore, widgetID: String,
                       policy: UnknownWidgetPolicy) -> ThreadRows.Rules {
         let startsCollapsed = content.initiallyCollapsed
         return ThreadRows.Rules(

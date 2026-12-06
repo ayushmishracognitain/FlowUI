@@ -65,7 +65,7 @@ final class AdaptiveRenderingTests: XCTestCase {
     }
 
     func testFoldDrivesThePaneWidths() {
-        let split = PageSplit(from: .expanded, primaryFraction: 0.6)
+        let split = FlowPageSplit(from: .expanded, primaryFraction: 0.6)
         let fold = FoldRegionReader.normalized(
             frame(514, 516, 40, 709),
             containerSize: CGSize(width: 867, height: 669),
@@ -98,9 +98,9 @@ final class AdaptiveRenderingTests: XCTestCase {
 
     func testContentCapComesFromThePageThenTheHost() {
         XCTAssertNil(FlowLayoutResolver.maxContentWidth(page: nil, host: nil))
-        XCTAssertNil(FlowLayoutResolver.maxContentWidth(page: PageLayout(), host: nil))
+        XCTAssertNil(FlowLayoutResolver.maxContentWidth(page: FlowPageLayout(), host: nil))
         XCTAssertEqual(FlowLayoutResolver.maxContentWidth(page: nil, host: 720), 720)
-        XCTAssertEqual(FlowLayoutResolver.maxContentWidth(page: PageLayout(maxContentWidth: 640), host: 720), 640)
+        XCTAssertEqual(FlowLayoutResolver.maxContentWidth(page: FlowPageLayout(maxContentWidth: 640), host: 720), 640)
         XCTAssertNil(FlowLayoutResolver.maxContentWidth(page: nil, host: 0))
         XCTAssertNil(FlowLayoutResolver.maxContentWidth(page: nil, host: .infinity))
     }
@@ -121,7 +121,7 @@ final class AdaptiveRenderingTests: XCTestCase {
     }
 
     func testPaneContexts() {
-        let split = PageSplit(from: .expanded, primaryFraction: 0.6)
+        let split = FlowPageSplit(from: .expanded, primaryFraction: 0.6)
         let page = FlowLayoutResolver.context(for: CGSize(width: 867, height: 669))
         let primary = FlowLayoutResolver.paneContext(page, pane: .primary, split: split, fold: nil)
         let secondary = FlowLayoutResolver.paneContext(page, pane: .secondary, split: split, fold: nil)
@@ -143,7 +143,7 @@ final class AdaptiveRenderingTests: XCTestCase {
 
     func testTraitsAtRealSizes() {
         let input = SplitInput(
-            split: PageSplit(from: .expanded, primaryFraction: 0.6),
+            split: FlowPageSplit(from: .expanded, primaryFraction: 0.6),
             hasPrimary: true,
             hasSecondary: true,
             paginates: false,
@@ -171,11 +171,11 @@ final class AdaptiveRenderingTests: XCTestCase {
     }
 
     func testSplitInputFromAPage() {
-        let split = PageSplit(from: .expanded, primaryFraction: 0.6)
+        let split = FlowPageSplit(from: .expanded, primaryFraction: 0.6)
         let page = PageModel(
             id: "trip",
             sections: [SectionModel(id: "a"), SectionModel(id: "b", pane: .secondary)],
-            layout: PageLayout(split: split)
+            layout: FlowPageLayout(split: split)
         )
         XCTAssertEqual(
             SplitInput(page: page, isAccessibilityTextSize: true),
@@ -265,7 +265,7 @@ final class AdaptiveRenderingTests: XCTestCase {
 
         watchTraits()
         observer.configure(SplitInput(
-            split: PageSplit(from: .expanded, primaryFraction: 0.6),
+            split: FlowPageSplit(from: .expanded, primaryFraction: 0.6),
             hasPrimary: true,
             hasSecondary: true,
             paginates: false,

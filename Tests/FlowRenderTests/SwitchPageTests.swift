@@ -337,17 +337,17 @@ final class SwitchPageTests: XCTestCase {
         }
         let full = try action(#"{ "type": "switch_page", "page_id": "notes" }"#)
         XCTAssertEqual(full.type, "switch_page")
-        XCTAssertEqual(try full.payload(SwitchPageAction.self).pageID, "notes")
+        XCTAssertEqual(try full.payload(FlowSwitchPageAction.self).pageID, "notes")
 
         let bare = try action(#"{ "type": "switch_page" }"#)
         XCTAssertEqual(bare.type, "switch_page")
-        XCTAssertNil(try bare.payload(SwitchPageAction.self).pageID)
+        XCTAssertNil(try bare.payload(FlowSwitchPageAction.self).pageID)
 
         let empty = try action(#"{ "type": "switch_page", "page_id": "" }"#)
-        XCTAssertNil(try empty.payload(SwitchPageAction.self).pageID)
+        XCTAssertNil(try empty.payload(FlowSwitchPageAction.self).pageID)
 
         let wrongType = try action(#"{ "type": "switch_page", "page_id": 7 }"#)
-        XCTAssertNil(try wrongType.payload(SwitchPageAction.self).pageID)
+        XCTAssertNil(try wrongType.payload(FlowSwitchPageAction.self).pageID)
     }
 
     func testWidgetCarryingTheActionDecodesWithAndWithoutPageID() async throws {
@@ -367,9 +367,9 @@ final class SwitchPageTests: XCTestCase {
 
         let widgets = try XCTUnwrap(store.page?.sections.first?.widgets)
         XCTAssertEqual(widgets.map(\.id), ["with_id", "without_id"])
-        XCTAssertEqual(try widgets[0].actions.tap?.payload(SwitchPageAction.self).pageID, "notes")
+        XCTAssertEqual(try widgets[0].actions.tap?.payload(FlowSwitchPageAction.self).pageID, "notes")
         XCTAssertEqual(widgets[1].actions.tap?.type, "switch_page")
-        XCTAssertNil(try widgets[1].actions.tap?.payload(SwitchPageAction.self).pageID)
+        XCTAssertNil(try widgets[1].actions.tap?.payload(FlowSwitchPageAction.self).pageID)
     }
 }
 
@@ -426,6 +426,20 @@ extension SwitchPageTests {
         await waitUntil { self.store.page?.id == "reading_finished" }
 
         XCTAssertEqual(presenter.activeSheet?.id, "sort_options")
+    }
+
+    func testSwitchFromASheetThatWasClosedAndReopenedLeavesTheReopenedSheetOpen() async {
+        let presenter = presenterShowingFilterSheet()
+        loader.hold("reading_finished")
+        dispatch(Self.switchToFinished, presenter: presenter, fromSheet: "filters")
+        await waitUntil { self.loader.requests.count == 2 }
+
+        presenter.activeSheet = nil
+        presenter.present(sheet: SheetModel(id: "filters"))
+        loader.release("reading_finished")
+        await waitUntil { self.store.page?.id == "reading_finished" }
+
+        XCTAssertEqual(presenter.activeSheet?.id, "filters")
     }
 }
 

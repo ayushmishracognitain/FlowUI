@@ -6,7 +6,7 @@ import FlowCore
 /// A struct with static members rather than an enum, so a later version can add an
 /// anchor without breaking an exhaustive `switch` in a host. An unknown string
 /// decodes as `center`.
-public struct ThreadRowAnchor: RawRepresentable, Hashable, Sendable {
+public struct FlowThreadRowAnchor: RawRepresentable, Hashable, Sendable {
     /// The anchor's JSON string.
     public let rawValue: String
 
@@ -15,31 +15,31 @@ public struct ThreadRowAnchor: RawRepresentable, Hashable, Sendable {
         self.rawValue = rawValue
     }
 
-    /// The vertical centre of the row, plus `anchor_offset`. Right for rows whose
-    /// avatar is centred, whatever their height.
-    public static let center = ThreadRowAnchor(rawValue: "center")
+    /// The vertical center of the row, plus `anchor_offset`. Right for rows whose
+    /// avatar is centered, whatever their height.
+    public static let center = FlowThreadRowAnchor(rawValue: "center")
     /// The top of the row, plus `anchor_offset`. Right for rows whose avatar sits
     /// at the top while text below it grows, such as a long comment.
-    public static let top = ThreadRowAnchor(rawValue: "top")
+    public static let top = FlowThreadRowAnchor(rawValue: "top")
 
-    static let known: Set<ThreadRowAnchor> = [.center, .top]
+    static let known: Set<FlowThreadRowAnchor> = [.center, .top]
 }
 
-/// The geometry and colour of a thread's lines. Every key is optional.
+/// The geometry and color of a thread's lines. Every key is optional.
 ///
 /// Every x is measured from the leading edge of a row, and every reply sits
 /// `indent` points further in than its parent. A parent's line runs at
 /// `line_offset` inside the parent, from `line_start` below the parent's anchor
 /// down to the last child's elbow; each elbow leaves the line with a corner of
 /// `elbow_radius` and stops `elbow_end` inside the child.
-public struct ThreadConnectorStyle: Decodable, Hashable, Sendable {
-    /// The line colour. The theme's separator colour when absent.
+public struct FlowThreadConnectorStyle: Decodable, Hashable, Sendable {
+    /// The line color. The theme's separator color when absent.
     public let color: ColorData?
     /// The stroke width in points. Default 1.
     public let width: Double
     /// How much further in a parent's replies start than the parent, in points. Default 28.
     public let indent: Double
-    /// The x of a parent's line from the parent's leading edge, usually the centre
+    /// The x of a parent's line from the parent's leading edge, usually the center
     /// of its avatar. Default 20.
     public let lineOffset: Double
     /// How far below the parent's anchor the line starts, usually half its avatar,
@@ -48,11 +48,11 @@ public struct ThreadConnectorStyle: Decodable, Hashable, Sendable {
     /// Where an elbow stops, from the child's leading edge, usually the leading edge
     /// of its avatar. Default 0.
     public let elbowEnd: Double
-    /// The radius of the elbow's corner, measured on the stroke's centre line; 0 is
+    /// The radius of the elbow's corner, measured on the stroke's center line; 0 is
     /// a square corner. Default 8.
     public let elbowRadius: Double
     /// Where an elbow meets a reply. Default `center`.
-    public let rowAnchor: ThreadRowAnchor
+    public let rowAnchor: FlowThreadRowAnchor
     /// Moves every row's anchor down by this many points (up when negative). Default 0.
     public let anchorOffset: Double
 
@@ -72,7 +72,7 @@ public struct ThreadConnectorStyle: Decodable, Hashable, Sendable {
         lineStart: Double = 0,
         elbowEnd: Double = 0,
         elbowRadius: Double = 8,
-        rowAnchor: ThreadRowAnchor = .center,
+        rowAnchor: FlowThreadRowAnchor = .center,
         anchorOffset: Double = 0
     ) {
         self.color = color
@@ -89,11 +89,11 @@ public struct ThreadConnectorStyle: Decodable, Hashable, Sendable {
     /// Each key falls back to its default on its own: a negative length, a value
     /// of the wrong type or an unknown `row_anchor` never affects the other keys.
     public init(from decoder: Decoder) throws {
-        let defaults = ThreadConnectorStyle()
+        let defaults = FlowThreadConnectorStyle()
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let geometry = try ThreadConnectorOverride(from: decoder).applied(to: defaults)
+        let geometry = try FlowThreadConnectorOverride(from: decoder).applied(to: defaults)
         let anchor = container.lenient(String.self, forKey: .rowAnchor)
-            .map { ThreadRowAnchor(rawValue: $0.lowercased()) }
+            .map { FlowThreadRowAnchor(rawValue: $0.lowercased()) }
         let width = container.lenient(Double.self, forKey: .width).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         self.init(
             color: container.lenient(ColorData.self, forKey: .color),
@@ -103,14 +103,14 @@ public struct ThreadConnectorStyle: Decodable, Hashable, Sendable {
             lineStart: geometry.lineStart,
             elbowEnd: geometry.elbowEnd,
             elbowRadius: geometry.elbowRadius,
-            rowAnchor: anchor.flatMap { ThreadRowAnchor.known.contains($0) ? $0 : nil } ?? defaults.rowAnchor,
+            rowAnchor: anchor.flatMap { FlowThreadRowAnchor.known.contains($0) ? $0 : nil } ?? defaults.rowAnchor,
             anchorOffset: container.lenient(Double.self, forKey: .anchorOffset).flatMap { $0.isFinite ? $0 : nil }
                 ?? defaults.anchorOffset
         )
     }
 
     /// This style with the geometry a reply sets for the lines that hang from it.
-    func applying(_ override: ThreadConnectorOverride?) -> ThreadConnectorStyle {
+    func applying(_ override: FlowThreadConnectorOverride?) -> FlowThreadConnectorStyle {
         override?.applied(to: self) ?? self
     }
 }
@@ -124,8 +124,8 @@ public struct ThreadConnectorStyle: Decodable, Hashable, Sendable {
 /// { "widget": { }, "connector": { "line_offset": 26, "line_start": 14, "indent": 30 }, "replies": [ ] }
 /// ```
 ///
-/// Colour, width, `row_anchor` and `anchor_offset` stay the thread's.
-public struct ThreadConnectorOverride: Decodable, Hashable, Sendable {
+/// Color, width, `row_anchor` and `anchor_offset` stay the thread's.
+public struct FlowThreadConnectorOverride: Decodable, Hashable, Sendable {
     /// Replaces `indent`.
     public let indent: Double?
     /// Replaces `line_offset`.
@@ -178,8 +178,8 @@ public struct ThreadConnectorOverride: Decodable, Hashable, Sendable {
     }
 
     /// `style` with every key this override sets replaced.
-    func applied(to style: ThreadConnectorStyle) -> ThreadConnectorStyle {
-        ThreadConnectorStyle(
+    func applied(to style: FlowThreadConnectorStyle) -> FlowThreadConnectorStyle {
+        FlowThreadConnectorStyle(
             color: style.color,
             width: style.width,
             indent: indent ?? style.indent,

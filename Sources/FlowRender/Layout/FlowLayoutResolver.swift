@@ -75,7 +75,7 @@ enum FlowLayoutResolver {
         return max(floorCount, fittingCount, 1)
     }
 
-    /// The width of a capped, centred content column, or `nil` when the page sets no
+    /// The width of a capped, centered content column, or `nil` when the page sets no
     /// cap or the container is not wider than it, in which case content fills the container.
     static func contentColumnWidth(containerWidth: CGFloat, maxContentWidth: CGFloat?) -> CGFloat? {
         guard let maxContentWidth, maxContentWidth.isFinite, maxContentWidth > 0,
@@ -93,7 +93,7 @@ enum FlowLayoutResolver {
     /// compact, and each pane would be at least `minimumPaneWidth` wide. Anything
     /// else is one column in document order, which is what every older client shows.
     static func splitDecision( // swiftlint:disable:this function_parameter_count
-        split: PageSplit?,
+        split: FlowPageSplit?,
         hasPrimary: Bool,
         hasSecondary: Bool,
         paginates: Bool,

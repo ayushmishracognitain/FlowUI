@@ -84,7 +84,7 @@ enum WidgetWidthStep: Equatable {
     /// `width` alone, as in 1.0: a widget without `max_width` outside a capped bar.
     case plain
     /// `max_width`: the content and its padding are capped after `width`, and the
-    /// background and border follow the capped box. The arrangement centres the
+    /// background and border follow the capped box. The arrangement centers the
     /// box in the width it offers, and the tap area stays the box. Inside a capped
     /// bar the smaller of the two caps applies.
     case capped(CGFloat)
@@ -130,10 +130,10 @@ private struct WidgetWidthStepModifier: ViewModifier {
 /// shadow is not cut off. Without a shadow the view is returned untouched, so a
 /// layout without the key renders exactly as before.
 private struct WidgetShadowModifier: ViewModifier {
-    let shadow: ShadowData?
+    let shadow: FlowShadowData?
     @Environment(\.flowTheme) private var theme
 
-    /// The colour when the backend sends none: black at 12 percent.
+    /// The color when the backend sends none: black at 12 percent.
     static let defaultColor = Color.black.opacity(0.12)
     /// The blur radius when the backend sends none.
     static let defaultRadius: Double = 2
@@ -170,7 +170,7 @@ private struct WidgetWidthModifier: ViewModifier {
                 length * fraction
             }
         case .hug, nil:
-            // `hug` is the natural SwiftUI behaviour: let the content decide.
+            // `hug` is the natural SwiftUI behavior: let the content decide.
             content
         }
     }
@@ -211,7 +211,7 @@ private struct BarContentCapModifier: ViewModifier {
     }
 }
 
-/// Offers its content at most `cap` points and centres it.
+/// Offers its content at most `cap` points and centers it.
 ///
 /// Content that takes all it is offered, such as a full width title with a
 /// gradient behind it, keeps the full width for its box, so the background behind

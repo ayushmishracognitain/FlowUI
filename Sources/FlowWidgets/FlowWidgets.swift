@@ -15,7 +15,7 @@ public enum FlowWidgets {
     /// shared mutable global state under the Swift 6 language mode.
     public static var all: [any WidgetView.Type] {
         firstRelease + [
-            ThreadWidget.self
+            FlowThreadWidget.self
         ]
     }
 

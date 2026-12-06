@@ -99,7 +99,7 @@ public struct PageModel: Decodable, Sendable {
     public var refresh: RefreshModel?
     /// Layout for wider containers: a capped content column or two panes. `nil` keeps
     /// the single full width column every client renders.
-    public var layout: PageLayout?
+    public var layout: FlowPageLayout?
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -139,7 +139,7 @@ public struct PageModel: Decodable, Sendable {
         footer: PageBar? = nil,
         pagination: PaginationModel? = nil,
         refresh: RefreshModel? = nil,
-        layout: PageLayout?
+        layout: FlowPageLayout?
     ) {
         self.init(
             id: id,
@@ -164,15 +164,15 @@ public struct PageModel: Decodable, Sendable {
         pagination = try container.decodeIfPresent(PaginationModel.self, forKey: .pagination)
         refresh = try container.decodeIfPresent(RefreshModel.self, forKey: .refresh)
         let diagnostics = decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics
-        layout = container.decodeLeniently(PageLayout.self, forKey: .layout, recordingTo: diagnostics)
+        layout = container.decodeLeniently(FlowPageLayout.self, forKey: .layout, recordingTo: diagnostics)
 
         if layout?.split != nil, pagination != nil {
             // A split page with pagination stays one column; the renderer decides
             // that, and the backend hears about it here.
             diagnostics?.recordNotice(
-                .keyIgnored,
+                .splitRefused,
                 codingPath: container.codingPath + [CodingKeys.layout],
-                message: "Ignored 'layout.split': a page that paginates is shown as one column"
+                message: "Showing one column: a page that paginates does not split"
             )
         }
 
