@@ -137,7 +137,10 @@ with an older Xcode or OS the same pages lay out by width alone.
 ## Quick start
 
 ```swift
-import FlowUI
+// The FlowUI product is three modules; import the ones a file uses.
+import FlowCore
+import FlowRender
+import FlowWidgets
 
 // 1. Register widgets once at startup.
 let registry = WidgetRegistry()
