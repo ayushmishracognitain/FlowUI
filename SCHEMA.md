@@ -213,12 +213,86 @@ Built in types:
 { "type": "toast", "message": "Saved", "duration": 2.5 }
 { "type": "dismiss" }
 { "type": "refresh_page" }
+{ "type": "switch_page", "page_id": "reading_unread" }  // since 1.1
 { "type": "open_bottom_sheet", "sheet": { /* SheetModel, see below */ } }
 { "type": "api", /* any keys you need, echoed to your endpoint */ }
 ```
 
 Anything else (`deeplink` included) is handled by the host app, which registers
 its own handlers. Send whatever contract you agree on.
+
+### Switching a page in place (since 1.1)
+
+**Use `switch_page` for filters, segments and tabs inside a page. Use a deeplink
+for a new screen.**
+
+`switch_page` loads `page_id` into the page that holds the tapped widget and
+shows it in place of the current content. The screen stays the same: no new
+screen is pushed, no back button appears, and nothing else in the app's
+navigation changes. Each variant is a complete page of its own, so a filter
+needs no special endpoint: the client requests `page_id` exactly as it requests
+any page.
+
+A reading list with three filter pills, one page per filter:
+
+```jsonc
+// reading_all, reading_unread and reading_finished each send this shape;
+// only the pill colours and the rows differ.
+{
+  "page": {
+    "id": "reading_unread",
+    "header": {
+      "sticky": true,
+      "widgets": [
+        {
+          "type": "tag_rail",
+          "id": "reading_filters",
+          "data": {
+            "tags": [
+              { "text": "All", "action": { "type": "switch_page", "page_id": "reading_all" } },
+              { "text": { "text": "Unread", "color": "#FFFFFF" }, "bg_color": "#4F8CFF",
+                "action": { "type": "switch_page", "page_id": "reading_unread" } },
+              { "text": "Finished", "action": { "type": "switch_page", "page_id": "reading_finished" } }
+            ]
+          }
+        }
+      ]
+    },
+    "sections": [
+      { "id": "sec_books", "widgets": [ /* the unread books */ ] }
+    ],
+    "refresh": { "pull_to_refresh": true }
+  }
+}
+```
+
+What the client does:
+
+- The current content stays on screen until the new page arrives. A small
+  indicator floats over the content while it loads; nothing moves.
+- If the request fails, the current page stays and a short toast says the view
+  could not be loaded. A healthy page is never replaced by the error view.
+- A newer switch, refresh or retry cancels an older switch still in flight, so
+  the last pill tapped wins.
+- After a switch, pull to refresh, retry, pagination and `api` actions request
+  the new `page_id`.
+- Widget state (stepper counts, expanded rows, drafts) is cleared when the new
+  page lands, the same reset a refresh performs.
+- The selected pill comes from the new page. Mark it in each variant (for
+  example with its colours), so the server stays the source of truth.
+- Sections and widgets the new page repeats by `id` keep their identity. Send
+  the same `id` for the pill row in every variant and keep the same sections
+  above the list, and the row stays exactly where it is, horizontal scroll
+  included. The vertical scroll returns to the top.
+
+An action without a usable `page_id` (missing, empty or not a string) does
+nothing; debug builds log it.
+
+A client older than 1.1 does nothing at all when a `switch_page` widget is
+tapped, because a client ignores action types it does not know. Send
+`switch_page` only to clients that list it in `action_types` of their client
+description (the `Flow-Action-Types` header when the host forwards
+`headerFields`), and send a deeplink to the others.
 
 ### The api action and mutations
 
@@ -363,6 +437,7 @@ What a 1.0 client does with newer JSON:
 | An unknown key in a page, section, section layout, widget, widget layout, sheet or sheet config | Ignored |
 | An unknown `arrangement` string | Rendered as `vertical`; widget `width` fractions still apply |
 | An unknown widget `type` | Skipped; safe when the page still reads well without it |
+| An action `type` the client does not know, such as `switch_page` | The tap does nothing; check `action_types` first |
 
 | Never send | Result on a 1.0 client |
 | --- | --- |

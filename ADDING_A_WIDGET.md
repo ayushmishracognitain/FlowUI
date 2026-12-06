@@ -115,7 +115,8 @@ private var count: Binding<Int> {
 }
 ```
 
-Refreshing a page clears the store; pagination appends keep it.
+Refreshing a page and switching it with `switch_page` clear the store;
+pagination appends keep it.
 
 The store is keyed by widget id, so **send a stable `id` for any widget that holds
 state or is a mutation target**. Widgets with no `id` are given one derived from
