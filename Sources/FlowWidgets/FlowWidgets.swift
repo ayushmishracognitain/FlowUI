@@ -15,7 +15,8 @@ public enum FlowWidgets {
             TagRailWidget.self,
             BannerWidget.self,
             StepperRowWidget.self,
-            AccordionWidget.self
+            AccordionWidget.self,
+            ThreadWidget.self
         ]
     }
 
