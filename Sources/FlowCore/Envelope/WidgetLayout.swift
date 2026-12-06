@@ -60,7 +60,8 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
     public var border: BorderData?
     public var width: WidgetWidth?
     /// Caps the widget's width in points after `width` resolves. The cap applies to
-    /// the content; the background keeps the width the arrangement gives it.
+    /// the content and its padding, the background and border follow the capped
+    /// box, and the arrangement centres the box in the width it offers.
     public var maxWidth: Double?
 
     private enum CodingKeys: String, CodingKey {
