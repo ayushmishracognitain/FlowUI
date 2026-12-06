@@ -70,7 +70,7 @@ public struct FlowButton: View {
 #Preview("FlowButton", traits: .sizeThatFitsLayout) {
     VStack(spacing: 12) {
         FlowButton(ButtonData(
-            title: TextData(text: "Place order"),
+            title: TextData(text: "Save trip"),
             backgroundColor: ColorData(hex: "#4F8CFF"),
             isFullWidth: true
         ))

@@ -11,6 +11,9 @@ let swiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "FlowUI",
+    // English is the language the framework's own strings are written in; a
+    // translation goes in a further `.lproj` folder next to `en.lproj`.
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
         .macOS(.v14)
@@ -36,18 +39,27 @@ let package = Package(
             name: "FlowRender",
             dependencies: ["FlowCore"],
             // Flow-UI collects nothing, but an SDK is expected to say so out loud.
-            resources: [.copy("PrivacyInfo.xcprivacy")],
+            // `Resources` holds the strings the renderer shows on its own.
+            resources: [.copy("PrivacyInfo.xcprivacy"), .process("Resources")],
             swiftSettings: swiftSettings
         ),
         .target(
             name: "FlowWidgets",
             dependencies: ["FlowRender"],
+            // The default texts of the starter widgets.
+            resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
         .testTarget(
             name: "FlowCoreTests",
             dependencies: ["FlowCore"],
             resources: [.copy("Fixtures")],
+            swiftSettings: swiftSettings
+        ),
+        // Layout decisions are pure functions over measured numbers, tested with no view.
+        .testTarget(
+            name: "FlowRenderTests",
+            dependencies: ["FlowRender"],
             swiftSettings: swiftSettings
         ),
         .testTarget(

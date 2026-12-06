@@ -59,6 +59,13 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
     public var gradient: GradientData?
     public var border: BorderData?
     public var width: WidgetWidth?
+    /// Caps the widget's width in points after `width` resolves. The cap applies to
+    /// the content and its padding, the background and border follow the capped
+    /// box, and the arrangement centers the box in the width it offers.
+    public var maxWidth: Double?
+    /// A drop shadow behind the widget's shape, outside its corner clipping. Drawn
+    /// only when present, so a layout without it renders exactly as before.
+    public var shadow: FlowShadowData?
 
     private enum CodingKeys: String, CodingKey {
         case margin
@@ -68,6 +75,8 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
         case gradient
         case border
         case width
+        case maxWidth = "max_width"
+        case shadow
     }
 
     public init(
@@ -86,5 +95,59 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
         self.gradient = gradient
         self.border = border
         self.width = width
+    }
+
+    /// Creates a widget layout whose width is capped on wider containers.
+    public init(
+        margin: EdgeInsetsData? = nil,
+        padding: EdgeInsetsData? = nil,
+        cornerRadius: CornerRadiusData? = nil,
+        background: ColorData? = nil,
+        gradient: GradientData? = nil,
+        border: BorderData? = nil,
+        width: WidgetWidth? = nil,
+        maxWidth: Double?
+    ) {
+        self.init(
+            margin: margin,
+            padding: padding,
+            cornerRadius: cornerRadius,
+            background: background,
+            gradient: gradient,
+            border: border,
+            width: width
+        )
+        self.maxWidth = maxWidth
+    }
+
+    /// Decodes the 1.0.0 keys strictly, so a malformed value still fails the widget
+    /// exactly as old clients expect, and `max_width` and `shadow` leniently, so they
+    /// never do.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        margin = try container.decodeIfPresent(EdgeInsetsData.self, forKey: .margin)
+        padding = try container.decodeIfPresent(EdgeInsetsData.self, forKey: .padding)
+        cornerRadius = try container.decodeIfPresent(CornerRadiusData.self, forKey: .cornerRadius)
+        background = try container.decodeIfPresent(ColorData.self, forKey: .background)
+        gradient = try container.decodeIfPresent(GradientData.self, forKey: .gradient)
+        border = try container.decodeIfPresent(BorderData.self, forKey: .border)
+        width = try container.decodeIfPresent(WidgetWidth.self, forKey: .width)
+        let diagnostics = decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics
+        maxWidth = container.decodeLength(forKey: .maxWidth, recordingTo: diagnostics)
+        shadow = container.decodeLeniently(FlowShadowData.self, forKey: .shadow, recordingTo: diagnostics)
+    }
+
+    /// Encodes every key that is set, with the same snake case names it decodes.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(margin, forKey: .margin)
+        try container.encodeIfPresent(padding, forKey: .padding)
+        try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
+        try container.encodeIfPresent(background, forKey: .background)
+        try container.encodeIfPresent(gradient, forKey: .gradient)
+        try container.encodeIfPresent(border, forKey: .border)
+        try container.encodeIfPresent(width, forKey: .width)
+        try container.encodeIfPresent(maxWidth, forKey: .maxWidth)
+        try container.encodeIfPresent(shadow, forKey: .shadow)
     }
 }

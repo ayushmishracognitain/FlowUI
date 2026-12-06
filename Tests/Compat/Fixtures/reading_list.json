@@ -1,0 +1,74 @@
+{
+  "page": {
+    "id": "reading_unread",
+    "layout": { "max_content_width": 720 },
+    "header": {
+      "sticky": true,
+      "widgets": [
+        {
+          "type": "tag_rail",
+          "id": "reading_filters",
+          "data": {
+            "tags": [
+              { "text": "All", "action": { "type": "switch_page", "page_id": "reading_all" } },
+              {
+                "text": { "text": "Unread", "color": "#FFFFFF" },
+                "bg_color": "#4F8CFF",
+                "action": { "type": "switch_page", "page_id": "reading_unread" }
+              },
+              { "text": "Finished", "action": { "type": "switch_page", "page_id": "reading_finished" } }
+            ]
+          }
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "sec_books",
+        "layout": { "arrangement": "grid", "columns": 1, "min_item_width": 320, "item_spacing": 12 },
+        "widgets": [
+          {
+            "type": "image_text_card",
+            "id": "book_walden",
+            "layout": {
+              "width": "fill",
+              "max_width": 480,
+              "corner_radius": 18,
+              "shadow": { "color": { "hex": "#1F000000", "dark_hex": "#80000000" }, "radius": 2, "x": 0, "y": 1 }
+            },
+            "data": { "title": "Walden", "subtitle": "Henry David Thoreau" }
+          },
+          {
+            "type": "image_text_card",
+            "id": "book_middlemarch",
+            "layout": { "max_width": 480, "shadow": {} },
+            "data": { "title": "Middlemarch", "subtitle": "George Eliot" }
+          }
+        ]
+      },
+      {
+        "id": "sec_discussion",
+        "widgets": [
+          {
+            "type": "thread",
+            "id": "reading_group",
+            "layout": { "corner_radius": 18, "max_width": 560, "shadow": { "radius": 1 } },
+            "data": {
+              "root": { "type": "title_block", "id": "q_walden", "data": { "title": "Is Walden a memoir?" } },
+              "replies": [
+                {
+                  "widget": { "type": "title_block", "id": "r_argument", "data": { "title": "More of an argument" } },
+                  "replies": [
+                    { "widget": { "type": "title_block", "id": "r_both", "data": { "title": "Both" } } }
+                  ]
+                }
+              ],
+              "collapsible": true
+            }
+          }
+        ]
+      }
+    ],
+    "refresh": { "pull_to_refresh": true }
+  }
+}

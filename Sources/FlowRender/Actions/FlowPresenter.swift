@@ -1,4 +1,5 @@
 import SwiftUI
+import Accessibility
 import Observation
 import FlowCore
 
@@ -19,7 +20,22 @@ public struct ToastData: Identifiable, Sendable {
 @Observable
 @MainActor
 public final class FlowPresenter {
-    public var activeSheet: SheetModel?
+    /// The server driven sheet on screen, or `nil` for none.
+    ///
+    /// Every presentation gets its own token: setting a sheet when none is shown,
+    /// or a sheet with another id, starts a new one, and clearing it ends it. A
+    /// sheet that is closed and opened again is therefore a new presentation,
+    /// even with the same id.
+    public var activeSheet: SheetModel? {
+        didSet {
+            if activeSheet == nil {
+                sheetPresentation = nil
+            } else if sheetPresentation == nil || oldValue?.id != activeSheet?.id {
+                presentationCount += 1
+                sheetPresentation = presentationCount
+            }
+        }
+    }
     public var toast: ToastData?
     /// Set to true by the `dismiss` action. Hosts embedding a page in their own
     /// navigation observe this to pop or dismiss the containing screen.
@@ -29,16 +45,34 @@ public final class FlowPresenter {
     /// or raises `dismissRequested`.
     public var onDismiss: (() -> Void)?
 
+    /// The token of the sheet presentation on screen, or `nil` when no sheet is.
+    /// An action from a sheet carries it, so `switch_page` closes the sheet it
+    /// came from and never a later presentation of a sheet with the same id.
+    @ObservationIgnored private(set) var sheetPresentation: Int?
+    @ObservationIgnored private var presentationCount = 0
+
+    /// Speaks a toast's message to assistive technologies. Tests replace it to
+    /// record what would be announced.
+    @ObservationIgnored var announce: @MainActor (String) -> Void = FlowPresenter.postAnnouncement
+
     public init() {}
 
+    /// Shows a toast for its duration and announces its message to VoiceOver,
+    /// since a toast never takes focus and would otherwise go unheard.
     public func show(_ toast: ToastData) {
         self.toast = toast
+        announce(toast.message)
         Task { [weak self, id = toast.id] in
             try? await Task.sleep(for: .seconds(toast.duration))
             if self?.toast?.id == id {
                 self?.toast = nil
             }
         }
+    }
+
+    /// Posts a message as an accessibility announcement.
+    static func postAnnouncement(_ message: String) {
+        AccessibilityNotification.Announcement(message).post()
     }
 
     public func present(sheet: SheetModel) {

@@ -2,18 +2,18 @@ import SwiftUI
 import FlowCore
 import FlowRender
 
-/// `banner`: a full width image with optional overlaid text, for promotions and
-/// campaign strips. Pairs naturally with a carousel section.
+/// `banner`: a full width image with optional overlaid text, for featured content and
+/// section openers. Pairs naturally with a carousel section.
 ///
 /// ```jsonc
 /// {
 ///   "type": "banner",
 ///   "data": {
 ///     "image": { "url": "https://…", "aspect_ratio": 2.2, "shimmer": true },
-///     "title": { "text": "50% off first order", "color": "#FFFFFF", "font": { "size": 22, "weight": "bold" } },
-///     "subtitle": { "text": "Use code WELCOME", "color": "#FFFFFFCC" }
+///     "title": { "text": "Continue reading", "color": "#FFFFFF", "font": { "size": 22, "weight": "bold" } },
+///     "subtitle": { "text": "Middlemarch, chapter 12", "color": "#FFFFFFCC" }
 ///   },
-///   "actions": { "tap": { "type": "deeplink", "url": "app://offers" } }
+///   "actions": { "tap": { "type": "deeplink", "url": "app://books/middlemarch" } }
 /// }
 /// ```
 public struct BannerContent: WidgetContent, Hashable {
@@ -94,11 +94,11 @@ public struct BannerWidget: WidgetView, WidgetSkeletonProviding {
         content: BannerContent(
             image: ImageData(url: "https://picsum.photos/800/360", aspectRatio: 2.2, cornerRadius: CornerRadiusData(uniform: 14)),
             title: TextData(
-                text: "50% off first order",
+                text: "Continue reading",
                 font: FontData(size: 22, weight: "bold"),
                 color: ColorData(hex: "#FFFFFF")
             ),
-            subtitle: TextData(text: "Use code WELCOME", color: ColorData(hex: "#FFFFFFCC"))
+            subtitle: TextData(text: "Middlemarch, chapter 12", color: ColorData(hex: "#FFFFFFCC"))
         ),
         context: .inert()
     )

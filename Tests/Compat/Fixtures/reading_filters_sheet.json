@@ -1,0 +1,25 @@
+{
+  "sheet": {
+    "id": "reading_filters_sheet",
+    "sections": [
+      {
+        "id": "sec_filters",
+        "pane": "secondary",
+        "layout": { "arrangement": "grid", "columns": 1, "min_item_width": 280 },
+        "widgets": [
+          {
+            "type": "button_row",
+            "id": "filter_buttons",
+            "layout": { "max_width": 400, "shadow": { "radius": 3 } },
+            "data": {
+              "buttons": [
+                { "title": "Unread", "action": { "type": "switch_page", "page_id": "reading_unread" } },
+                { "title": "Finished", "action": { "type": "switch_page", "page_id": "reading_finished" } }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

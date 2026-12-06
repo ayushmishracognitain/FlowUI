@@ -7,8 +7,12 @@ import FlowCore
 /// Present it from anything; `FlowPageView` does so automatically for the
 /// `open_bottom_sheet` action. The presenting view's Flow-UI environment (registry,
 /// theme, relay) carries into the sheet.
+///
+/// A sheet is a container of its own: it measures itself and hands its size down
+/// as `\.flowLayoutContext`, so a grid inside it follows the sheet's width.
 public struct FlowSheetView: View {
     private let model: SheetModel
+    @State private var layout = FlowLayoutObserver(role: .sheet)
     @Environment(\.flowTheme) private var theme
 
     public init(_ model: SheetModel) {
@@ -32,6 +36,8 @@ public struct FlowSheetView: View {
             }
         }
         .background(theme.defaults.pageBackground)
+        .background { LayoutProbe(observer: layout, readsFold: false) }
+        .modifier(LayoutContextInjector(observer: layout))
         .presentationDetents(detents)
         .presentationDragIndicator(model.config.showsGrabber ? .visible : .hidden)
         .presentationCornerRadius(model.config.cornerRadius.map { CGFloat($0) })
@@ -39,11 +45,7 @@ public struct FlowSheetView: View {
     }
 
     private func bar(_ bar: PageBar) -> some View {
-        VStack(spacing: 0) {
-            ForEach(bar.widgets) { widget in
-                WidgetRowView(widget)
-            }
-        }
+        PageBarStack(bar: bar)
     }
 
     private var detents: Set<PresentationDetent> {

@@ -265,9 +265,8 @@ final class FlowCoreTests: XCTestCase {
         XCTAssertEqual(page.sections.first?.id, "prepended")
     }
 
-    /// A sticky footer button is as replaceable as a card in the middle of the
-    /// list. Before this, `replace_widget` only ever walked section bodies, so a
-    /// mutation aimed at a bar widget was accepted and then quietly did nothing.
+    /// `replace_widget` and `remove_widget` walk the page header, section headers,
+    /// section bodies and the page footer.
     func testMutationsReachHeaderFooterAndSectionHeaders() throws {
         var page = try makeDecoder()
             .decode(PageResponse.self, from: try fixture("page_basic")).page

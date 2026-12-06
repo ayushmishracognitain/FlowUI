@@ -28,6 +28,7 @@ public final class DecodeDiagnostics: @unchecked Sendable {
 
     private let lock = NSLock()
     private var storage: [Entry] = []
+    private var noticeStorage: [FlowDecodeNotice] = []
 
     public init() {}
 
@@ -35,6 +36,16 @@ public final class DecodeDiagnostics: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return storage
+    }
+
+    /// Values the decoder ignored or adjusted without losing content, in the order they were found.
+    ///
+    /// Notices are kept apart from `entries` so a page with only notices still
+    /// counts as clean: nothing was dropped.
+    public var notices: [FlowDecodeNotice] {
+        lock.lock()
+        defer { lock.unlock() }
+        return noticeStorage
     }
 
     public var isEmpty: Bool {
@@ -57,9 +68,24 @@ public final class DecodeDiagnostics: @unchecked Sendable {
         lock.unlock()
     }
 
+    /// Records a notice about a value the decoder ignored or adjusted.
+    public func recordNotice(_ notice: FlowDecodeNotice) {
+        lock.lock()
+        noticeStorage.append(notice)
+        lock.unlock()
+    }
+
+    /// Records a notice found inside a decoding container.
+    func recordNotice(_ code: FlowDecodeNotice.Code, codingPath: [CodingKey], message: String) {
+        let path = codingPath.map { key in key.intValue.map(String.init) ?? key.stringValue }
+            .joined(separator: ".")
+        recordNotice(FlowDecodeNotice(code: code, codingPath: path, message: message))
+    }
+
     public func reset() {
         lock.lock()
         storage.removeAll()
+        noticeStorage.removeAll()
         lock.unlock()
     }
 }

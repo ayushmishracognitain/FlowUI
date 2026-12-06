@@ -1,6 +1,6 @@
 # Contributing to Flow-UI
 
-Flow-UI is free and open source under the MIT licence, and contributions are welcome.
+Flow-UI is free and open source under the MIT license, and contributions are welcome.
 You do not need permission to start. You do need a pull request: `main` is protected
 and nobody pushes commits onto it directly.
 
@@ -51,7 +51,7 @@ xcodebuild -scheme FlowUI -destination 'generic/platform=iOS Simulator' build
 
 These are not negotiable, because the whole codebase already follows them.
 
-- **Vocabulary is page, section, widget.** Never "snippet", never "component".
+- **Vocabulary is page, section, widget**, in code, comments, keys and docs.
 - **No em-dashes anywhere.** Not in Markdown, code comments, doc comments, commit
   messages or the docs site. Use commas, colons, periods or parentheses. The docs site
   build fails on one.
@@ -59,8 +59,7 @@ These are not negotiable, because the whole codebase already follows them.
   in its doc comment.
 - **JSON keys are snake_case.** Decoding is hand written `Decodable`, always
   `decodeIfPresent` with a default, arrays through `LossyArray`. No macro dependency.
-- **Commit messages** are first person, plain, senior engineer tone, scoped to one logical
-  change. No co-author trailers, no tool attributions.
+- **Commit messages** say what the change does in plain English, one logical change each.
 
 ## Adding a widget
 

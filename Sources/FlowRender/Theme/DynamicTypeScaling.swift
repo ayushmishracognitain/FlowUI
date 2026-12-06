@@ -6,11 +6,9 @@ import UIKit
 
 /// Scales a backend supplied point size to the user's text size setting.
 ///
-/// Every font in the framework used to be `.system(size:)`, which is a pinned
-/// point size: a page built with Flow-UI ignored Dynamic Type entirely, so a user
-/// who had raised their text size saw no change anywhere. Sizes now go through the
-/// metrics of whichever built in text style sits closest, which is what gives them
-/// the scaling curve the platform uses for text of that size.
+/// `.system(size:)` is a pinned point size that ignores Dynamic Type. Backend
+/// sizes go through the metrics of the closest built in text style, which gives
+/// them the platform's scaling curve.
 ///
 /// Views that render scaled text declare `@Environment(\.dynamicTypeSize)` so
 /// SwiftUI re-evaluates their body when the setting changes. Reading the value is

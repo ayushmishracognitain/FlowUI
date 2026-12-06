@@ -37,7 +37,7 @@ into.
 <td width="50%" valign="top" align="center">
   <img src=".github/assets/resilience.gif" width="290" alt="Broken widgets contained, the page still renders">
   <br><br><b>One bad widget never blanks a screen</b>
-  <br><sub>Unknown types and malformed payloads become labelled cards. The debug console names the exact key path.</sub>
+  <br><sub>Unknown types and malformed payloads become labeled cards. The debug console names the exact key path.</sub>
 </td>
 <td width="50%" valign="top" align="center">
   <img src=".github/assets/mutation.gif" width="290" alt="An api action replacing one card in place">
@@ -54,7 +54,7 @@ into.
 <td width="50%" valign="top" align="center">
   <img src=".github/assets/shimmer.gif" width="290" alt="A skeleton resolving into loaded content">
   <br><br><b>Loading states are not an afterthought</b>
-  <br><sub>Shimmer, skeletons and placeholder colours are built in and toggled from the payload.</sub>
+  <br><sub>Shimmer, skeletons and placeholder colors are built in and toggled from the payload.</sub>
 </td>
 </tr>
 </table>
@@ -86,7 +86,7 @@ import FlowUI
 // 1. Register widgets once at startup.
 let registry = WidgetRegistry()
 FlowWidgets.register(on: registry)          // the starter library
-registry.register(OrderCardWidget.self)     // your own widgets
+registry.register(ItineraryCardWidget.self)     // your own widgets
 
 // 2. Implement PageLoader with whatever networking you already have.
 struct APILoader: PageLoader {
@@ -101,6 +101,14 @@ FlowPageView(store: store)
 ```
 
 UIKit hosts use `FlowHostingController(store:)` instead of `FlowPageView`.
+
+A page draws its backend `nav` bar itself by default, so it works in any container.
+A host that shows the page inside a `NavigationStack` or `NavigationSplitView` can
+hand the title and buttons to the system toolbar instead, with
+`.flowNavigationPlacement(.systemToolbar)`. The system then places them wherever it
+places its own bars, a vertical system bar on some displays included; on wider
+containers and on a fold it decides where each item goes. Without a navigation
+container the toolbar has nowhere to appear, which is why it is off unless set.
 
 ## The JSON contract
 
@@ -120,7 +128,7 @@ and opaque `tracking`.
             "type": "image_text_card",
             "layout": { "margin": { "left": 16, "right": 16 }, "corner_radius": 12,
                         "background": { "hex": "#F8F8F8", "dark_hex": "#1C1C1E" } },
-            "data": { "title": "AirPods Pro 2" },
+            "data": { "title": "Walden" },
             "actions": { "tap": { "type": "open_bottom_sheet", "sheet": { "...": "..." } } }
           }
         ]
@@ -141,12 +149,14 @@ widget.
 - **Backend controlled chrome.** Margins, padding, corner radii, backgrounds,
   gradients, borders and widths come from the JSON and are applied by one layout
   modifier, so widgets never style their own containers.
-- **Pages that refuse to die.** Unknown types and malformed payloads are contained,
-  bad array elements are dropped rather than fatal, and every problem is recorded in
-  diagnostics with an exact key path.
+- **Pages survive bad payloads.** Unknown types and malformed payloads are contained,
+  bad array elements are dropped rather than fatal, and every problem is recorded
+  with an exact key path, which the debug console shows.
 - **Actions as data.** Taps, long presses and change events carry declarative actions
-  (`toast`, `dismiss`, `refresh_page`, `open_bottom_sheet`, `api`, or anything you
-  define) routed through an extensible handler chain. Deeplinks stay yours.
+  (`toast`, `dismiss`, `refresh_page`, `switch_page`, `open_bottom_sheet`, `api`, or
+  anything you define) routed through an extensible handler chain. Deeplinks stay
+  yours. Filters, segments and tabs inside a page use `switch_page`, which swaps the
+  page's content in place; a deeplink is for a new screen.
 - **Accessible by default.** A backend declared tap is announced as a button with a
   real activation action, images carry `alt`, and backend font sizes scale with
   Dynamic Type.
@@ -159,7 +169,7 @@ widget.
 | --- | --- |
 | `FlowCore` | The schema: atoms, envelopes, actions, forgiving decode pipeline. Foundation only. |
 | `FlowRender` | SwiftUI: registry, page and sheet renderers, layout modifier, atoms, action dispatch, theming, debug console. |
-| `FlowWidgets` | Eight starter widgets, each one a worked example. |
+| `FlowWidgets` | Nine starter widgets, each one a worked example. |
 
 ## The demo app
 
@@ -199,6 +209,6 @@ Built by [Ayush Mishra](https://www.cognitain.in/ayushmetaverse) at [Cognitain](
 
 ## License
 
-Flow-UI is free and open source under the MIT licence. Use it in commercial apps, fork
-it, or build on top of it. There is no paid tier and no licence key. See
+Flow-UI is free and open source under the MIT license. Use it in commercial apps, fork
+it, or build on top of it. There is no paid tier and no license key. See
 [LICENSE](LICENSE).

@@ -4,7 +4,7 @@
 
 ## Why
 
-<!-- The behaviour this changes, or the bug it closes. -->
+<!-- The behavior this changes, or the bug it closes. -->
 
 ## How to check
 
