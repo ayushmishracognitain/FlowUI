@@ -285,6 +285,11 @@ What the client does:
   above the list, and the row stays exactly where it is, horizontal scroll
   included. The vertical scroll returns to the top.
 
+A `switch_page` sent from a widget inside the page's own presented sheet, such
+as a filter sheet that lists the same variants as the pills, closes that sheet
+once the new page has landed. If the request fails, the sheet stays open and the
+toast shows over it, so the person can pick again.
+
 An action without a usable `page_id` (missing, empty or not a string) does
 nothing; debug builds log it.
 

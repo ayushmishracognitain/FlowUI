@@ -271,8 +271,13 @@ final class SwitchPageTests: XCTestCase {
 
     // MARK: - The action
 
-    private func dispatch(_ json: String, handler: SwitchPageActionHandler? = nil) -> FlowPresenter {
-        let presenter = FlowPresenter()
+    @discardableResult
+    private func dispatch(
+        _ json: String,
+        handler: SwitchPageActionHandler? = nil,
+        presenter: FlowPresenter = FlowPresenter(),
+        fromSheet sheetID: String? = nil
+    ) -> FlowPresenter {
         let dispatcher = ActionDispatcher()
         self.dispatcher = dispatcher
         if let handler {
@@ -283,7 +288,12 @@ final class SwitchPageTests: XCTestCase {
             XCTFail("The action did not decode: \(json)")
             return presenter
         }
-        let context = ActionContext(sourceWidgetID: "filter_rail", pageStore: store, presenter: presenter)
+        let context = ActionContext(
+            sourceWidgetID: "filter_rail",
+            pageStore: store,
+            presenter: presenter,
+            sourceSheetID: sheetID
+        )
         dispatcher.dispatch(action, context: context)
         return presenter
     }
@@ -360,5 +370,61 @@ final class SwitchPageTests: XCTestCase {
         XCTAssertEqual(try widgets[0].actions.tap?.payload(SwitchPageAction.self).pageID, "notes")
         XCTAssertEqual(widgets[1].actions.tap?.type, "switch_page")
         XCTAssertNil(try widgets[1].actions.tap?.payload(SwitchPageAction.self).pageID)
+    }
+}
+
+/// `switch_page` fired from a widget inside a presented sheet.
+extension SwitchPageTests {
+    private static let switchToFinished = #"{ "type": "switch_page", "page_id": "reading_finished" }"#
+
+    private func presenterShowingFilterSheet() -> FlowPresenter {
+        let presenter = FlowPresenter()
+        presenter.present(sheet: SheetModel(id: "filters"))
+        return presenter
+    }
+
+    func testSwitchFromTheSheetClosesItOnceTheNewPageLands() async {
+        let presenter = presenterShowingFilterSheet()
+        loader.hold("reading_finished")
+        dispatch(Self.switchToFinished, presenter: presenter, fromSheet: "filters")
+        await waitUntil { self.loader.requests.count == 2 }
+
+        // Still in flight: the sheet stays over the old page.
+        XCTAssertEqual(presenter.activeSheet?.id, "filters")
+        XCTAssertEqual(store.page?.id, "reading_all")
+
+        loader.release("reading_finished")
+        await waitUntil { presenter.activeSheet == nil }
+        XCTAssertEqual(store.page?.id, "reading_finished")
+        XCTAssertFalse(presenter.dismissRequested)
+        XCTAssertNil(presenter.toast)
+    }
+
+    func testFailedSwitchFromTheSheetKeepsItOpenAndShowsAToast() async {
+        let presenter = presenterShowingFilterSheet()
+        loader.fail("reading_finished")
+        dispatch(Self.switchToFinished, presenter: presenter, fromSheet: "filters")
+        await waitUntil { presenter.toast != nil }
+
+        XCTAssertEqual(presenter.toast?.message, SwitchPageActionHandler.failureMessage)
+        XCTAssertEqual(presenter.activeSheet?.id, "filters")
+        XCTAssertEqual(store.page?.id, "reading_all")
+    }
+
+    func testSwitchFromThePageLeavesAPresentedSheetOpen() async {
+        let presenter = presenterShowingFilterSheet()
+        dispatch(Self.switchToFinished, presenter: presenter)
+        await waitUntil { self.store.page?.id == "reading_finished" }
+
+        XCTAssertEqual(presenter.activeSheet?.id, "filters")
+    }
+
+    func testSwitchFromAnEarlierSheetLeavesTheCurrentSheetOpen() async {
+        let presenter = FlowPresenter()
+        presenter.present(sheet: SheetModel(id: "sort_options"))
+        dispatch(Self.switchToFinished, presenter: presenter, fromSheet: "filters")
+        await waitUntil { self.store.page?.id == "reading_finished" }
+
+        XCTAssertEqual(presenter.activeSheet?.id, "sort_options")
     }
 }

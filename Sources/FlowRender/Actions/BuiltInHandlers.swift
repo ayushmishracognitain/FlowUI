@@ -51,10 +51,14 @@ public struct RefreshPageActionHandler: ActionHandler {
 /// place of the current one, in the page store that owns the tapped widget.
 ///
 /// Use it for filters, segments and tabs inside a page; a new screen is a
-/// deeplink. The host's navigation and the presenter are left alone: no push, no
-/// sheet, no dismissal. The current content stays on screen until the new page
-/// arrives. If the fetch fails the current content stays and a toast says so; a
-/// switch superseded by a newer one ends silently.
+/// deeplink. The host's navigation is left alone: no push and no dismissal of the
+/// page. The current content stays on screen until the new page arrives. If the
+/// fetch fails the current content stays and a toast says so; a switch superseded
+/// by a newer one ends silently.
+///
+/// When the action comes from a widget in the page's own presented sheet, such as
+/// a filter sheet, that sheet closes once the new page has landed. A failed or
+/// superseded switch leaves the sheet open.
 ///
 /// An action without a usable `page_id` does nothing. Debug builds log it under
 /// the `com.flowui` subsystem, `actions` category.
@@ -93,12 +97,24 @@ public struct SwitchPageActionHandler: ActionHandler {
         }
         do {
             try await store.switchPage(to: pageID)
+            closeSourceSheet(context)
         } catch is CancellationError {
             // A newer switch or refresh owns the page now.
         } catch {
             context.presenter?.show(ToastData(message: Self.failureMessage))
         }
         return true
+    }
+
+    /// Closes the sheet the action came from, if that same sheet is still the one
+    /// presented. The presenter's `onDismiss` hook is not called: closing a sheet
+    /// is not a request to dismiss the page.
+    @MainActor
+    private func closeSourceSheet(_ context: ActionContext) {
+        guard let sheetID = context.sourceSheetID,
+              let presenter = context.presenter,
+              presenter.activeSheet?.id == sheetID else { return }
+        presenter.activeSheet = nil
     }
 }
 

@@ -3,21 +3,46 @@ import FlowCore
 
 /// What an action handler can reach while handling.
 public struct ActionContext {
+    /// The id of the widget that fired the action, when a widget did.
     public let sourceWidgetID: String?
+    /// The page store the action belongs to; for a sheet, the page that presented it.
     public weak var pageStore: PageStore?
+    /// The presentation state of that page: its sheet, toast and dismissal.
     public let presenter: FlowPresenter?
+    /// The id of the presented sheet the action came from, or `nil` when it came
+    /// from the page itself. `switch_page` closes this sheet once the new page lands.
+    public let sourceSheetID: String?
     /// Re-enters the dispatcher, for handlers that unwrap composite actions.
     public let redispatch: @MainActor (ActionData) -> Void
 
+    /// Creates a context for an action that came from the page itself.
     public init(
         sourceWidgetID: String?,
         pageStore: PageStore?,
         presenter: FlowPresenter?,
         redispatch: @escaping @MainActor (ActionData) -> Void = { _ in }
     ) {
+        self.init(
+            sourceWidgetID: sourceWidgetID,
+            pageStore: pageStore,
+            presenter: presenter,
+            sourceSheetID: nil,
+            redispatch: redispatch
+        )
+    }
+
+    /// Creates a context that names the presented sheet the action came from.
+    public init(
+        sourceWidgetID: String?,
+        pageStore: PageStore?,
+        presenter: FlowPresenter?,
+        sourceSheetID: String?,
+        redispatch: @escaping @MainActor (ActionData) -> Void = { _ in }
+    ) {
         self.sourceWidgetID = sourceWidgetID
         self.pageStore = pageStore
         self.presenter = presenter
+        self.sourceSheetID = sourceSheetID
         self.redispatch = redispatch
     }
 }
@@ -101,13 +126,20 @@ public final class ActionDispatcher {
         let widgetID = context.sourceWidgetID
         let store = context.pageStore
         let presenter = context.presenter
+        let sheetID = context.sourceSheetID
 
         let resolved = ActionContext(
             sourceWidgetID: widgetID,
             pageStore: store,
             presenter: presenter,
+            sourceSheetID: sheetID,
             redispatch: { [weak self] inner in
-                let fresh = ActionContext(sourceWidgetID: widgetID, pageStore: store, presenter: presenter)
+                let fresh = ActionContext(
+                    sourceWidgetID: widgetID,
+                    pageStore: store,
+                    presenter: presenter,
+                    sourceSheetID: sheetID
+                )
                 self?.dispatch(inner, context: fresh)
             }
         )
