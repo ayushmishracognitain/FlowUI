@@ -21,7 +21,7 @@ private struct NoteRegistry: WidgetDecoding {
 /// Pins what clients do with every shape of payload, so a change to the decoder
 /// cannot quietly alter what old clients tolerate or what new keys are allowed to do.
 ///
-/// The first half pins 1.0.0 behaviour that must never change, including every case
+/// The first half pins 1.0.0 behavior that must never change, including every case
 /// where it drops content. The second half checks that the keys added in 1.1 are
 /// lenient: a wrong value is ignored with a notice and never costs content.
 final class WireContractTests: XCTestCase {

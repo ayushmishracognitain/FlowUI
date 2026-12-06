@@ -25,7 +25,7 @@ struct PageBarStack: View {
 /// run the full width. Each pane is its own scroll view holding the sections that
 /// name it, in document order, and each is a container of its own: its
 /// `\.flowLayoutContext` has the pane's width, class and role. Scrolling bars
-/// belong to the primary pane, and the toast is centred over it.
+/// belong to the primary pane, and the toast is centered over it.
 struct PagePanes: View {
     let page: PageModel
     let split: FlowPageSplit

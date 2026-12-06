@@ -182,7 +182,7 @@ public struct FlowPageSplit: Codable, Hashable, Sendable {
 /// ignored and recorded as a `FlowDecodeNotice`, so a new key can never make a page
 /// render less than it would without it.
 public struct FlowPageLayout: Codable, Hashable, Sendable {
-    /// Caps and centres a single column page at this width in points; backgrounds stay edge to edge.
+    /// Caps and centers a single column page at this width in points; backgrounds stay edge to edge.
     public var maxContentWidth: Double?
     /// Shows the page as two panes from a width class on, when the renderer accepts it.
     public var split: FlowPageSplit?

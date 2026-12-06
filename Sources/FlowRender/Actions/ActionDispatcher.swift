@@ -105,7 +105,7 @@ public struct ActionLogEntry: Identifiable, Sendable {
 @MainActor
 public final class ActionDispatcher {
     private var handlers: [any ActionHandler] = []
-    /// Handles for actions still running, so they can be cancelled together.
+    /// Handles for actions still running, so they can be canceled together.
     private var inFlight: [Task<Void, Never>] = []
     /// Recent dispatches, newest last. Populated in debug builds only.
     public private(set) var log: [ActionLogEntry] = []

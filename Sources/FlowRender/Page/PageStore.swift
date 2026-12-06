@@ -244,7 +244,7 @@ public final class PageStore {
 
     // MARK: - Fetch and decode
 
-    /// Runs one page fetch for `currentPageID`, cancelling any fetch already in
+    /// Runs one page fetch for `currentPageID`, canceling any fetch already in
     /// flight. A failure replaces the content with the error state.
     private func fetch(kind: PageRequest.Kind) async {
         do {
@@ -259,11 +259,11 @@ public final class PageStore {
     }
 
     /// Loads and decodes one page, then hands it to `onLoaded` with its
-    /// diagnostics, cancelling any fetch or pagination already in flight.
+    /// diagnostics, canceling any fetch or pagination already in flight.
     ///
     /// Without the cancellation two rapid requests race and whichever response
     /// lands last wins, regardless of which was asked for last. A fetch that was
-    /// cancelled throws `CancellationError`, whatever error its loader raised.
+    /// canceled throws `CancellationError`, whatever error its loader raised.
     private func runFetch(
         _ request: PageRequest,
         isSwitch: Bool,
@@ -296,11 +296,11 @@ public final class PageStore {
     }
 
     /// Shows a decoded page together with its diagnostics. Both change here and
-    /// nowhere earlier, so a fetch that is superseded, cancelled or fails leaves
+    /// nowhere earlier, so a fetch that is superseded, canceled or fails leaves
     /// the diagnostics of the page still on screen.
     ///
     /// The content generation moves on here, and pagination of the content being
-    /// replaced is cancelled, so the new content can start its own at once.
+    /// replaced is canceled, so the new content can start its own at once.
     private func show(_ decoded: DecodedPage) {
         contentGeneration += 1
         pageTask?.cancel()

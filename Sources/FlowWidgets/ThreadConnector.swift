@@ -15,8 +15,8 @@ public struct FlowThreadRowAnchor: RawRepresentable, Hashable, Sendable {
         self.rawValue = rawValue
     }
 
-    /// The vertical centre of the row, plus `anchor_offset`. Right for rows whose
-    /// avatar is centred, whatever their height.
+    /// The vertical center of the row, plus `anchor_offset`. Right for rows whose
+    /// avatar is centered, whatever their height.
     public static let center = FlowThreadRowAnchor(rawValue: "center")
     /// The top of the row, plus `anchor_offset`. Right for rows whose avatar sits
     /// at the top while text below it grows, such as a long comment.
@@ -25,7 +25,7 @@ public struct FlowThreadRowAnchor: RawRepresentable, Hashable, Sendable {
     static let known: Set<FlowThreadRowAnchor> = [.center, .top]
 }
 
-/// The geometry and colour of a thread's lines. Every key is optional.
+/// The geometry and color of a thread's lines. Every key is optional.
 ///
 /// Every x is measured from the leading edge of a row, and every reply sits
 /// `indent` points further in than its parent. A parent's line runs at
@@ -33,13 +33,13 @@ public struct FlowThreadRowAnchor: RawRepresentable, Hashable, Sendable {
 /// down to the last child's elbow; each elbow leaves the line with a corner of
 /// `elbow_radius` and stops `elbow_end` inside the child.
 public struct FlowThreadConnectorStyle: Decodable, Hashable, Sendable {
-    /// The line colour. The theme's separator colour when absent.
+    /// The line color. The theme's separator color when absent.
     public let color: ColorData?
     /// The stroke width in points. Default 1.
     public let width: Double
     /// How much further in a parent's replies start than the parent, in points. Default 28.
     public let indent: Double
-    /// The x of a parent's line from the parent's leading edge, usually the centre
+    /// The x of a parent's line from the parent's leading edge, usually the center
     /// of its avatar. Default 20.
     public let lineOffset: Double
     /// How far below the parent's anchor the line starts, usually half its avatar,
@@ -48,7 +48,7 @@ public struct FlowThreadConnectorStyle: Decodable, Hashable, Sendable {
     /// Where an elbow stops, from the child's leading edge, usually the leading edge
     /// of its avatar. Default 0.
     public let elbowEnd: Double
-    /// The radius of the elbow's corner, measured on the stroke's centre line; 0 is
+    /// The radius of the elbow's corner, measured on the stroke's center line; 0 is
     /// a square corner. Default 8.
     public let elbowRadius: Double
     /// Where an elbow meets a reply. Default `center`.
@@ -124,7 +124,7 @@ public struct FlowThreadConnectorStyle: Decodable, Hashable, Sendable {
 /// { "widget": { }, "connector": { "line_offset": 26, "line_start": 14, "indent": 30 }, "replies": [ ] }
 /// ```
 ///
-/// Colour, width, `row_anchor` and `anchor_offset` stay the thread's.
+/// Color, width, `row_anchor` and `anchor_offset` stay the thread's.
 public struct FlowThreadConnectorOverride: Decodable, Hashable, Sendable {
     /// Replaces `indent`.
     public let indent: Double?

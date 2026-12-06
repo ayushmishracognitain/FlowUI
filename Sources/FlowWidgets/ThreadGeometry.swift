@@ -231,7 +231,7 @@ enum ThreadGeometry {
         }
     }
 
-    /// The y of a row's anchor: its centre or its top, moved down by `offset`.
+    /// The y of a row's anchor: its center or its top, moved down by `offset`.
     static func anchorY(minY: CGFloat, height: CGFloat, anchor: FlowThreadRowAnchor, offset: CGFloat) -> CGFloat {
         switch anchor {
         case .top: minY + offset

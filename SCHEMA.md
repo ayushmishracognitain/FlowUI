@@ -53,7 +53,7 @@ gets, live.
   "page": {
     "id": "trip",
     "layout": {
-      "max_content_width": 720,            // caps and centres a single column page
+      "max_content_width": 720,            // caps and centers a single column page
       "split": { "from": "expanded", "primary_fraction": 0.6 }
     },
     "sections": [
@@ -64,7 +64,7 @@ gets, live.
 }
 ```
 
-- `max_content_width` caps a single column page at this many points and centres
+- `max_content_width` caps a single column page at this many points and centers
   it. Backgrounds stay edge to edge; only the content narrows.
 - `split` shows the page as two panes from the width class in `from` on.
   `from` is `"medium"` or `"expanded"` (the default). `primary_fraction` is the
@@ -84,7 +84,8 @@ section in document order:
 6. The container height is not compact.
 7. Each pane would be at least 320 points wide.
 
-A split page with `pagination` stays one column and the client records a notice.
+A split page with `pagination` stays one column and the client records a
+`split_refused` notice. The split stays in the decoded page.
 
 Each section names its pane with `pane`: `"primary"` (the default) or
 `"secondary"`. An unknown value is `primary`. Each pane scrolls on its own and is
@@ -140,7 +141,7 @@ absent) at every width.
 ```
 
 A widget whose `type` the client does not know is skipped (debug builds show a
-labelled placeholder instead). A widget whose `data` fails to decode is likewise
+labeled placeholder instead). A widget whose `data` fails to decode is likewise
 contained. The page always renders.
 
 ### About `id`
@@ -184,7 +185,7 @@ container. Fractions inside carousels are what produce peeking cards.
 `max_width` caps the widget's width in points after `width` resolves, so a card
 that fills a phone does not stretch across a wide container. The cap applies to
 the content and its padding; the background and border follow the capped box,
-which the arrangement centres in the width it offers.
+which the arrangement centers in the width it offers.
 
 #### `shadow` (since 1.1)
 
@@ -226,7 +227,7 @@ handler for that type, so each type defines its own extra keys.
 Built in types:
 
 ```jsonc
-{ "type": "toast", "message": "Saved", "duration": 2.5 }
+{ "type": "toast", "message": "Saved", "duration": 2.5 }  // VoiceOver announces the message
 { "type": "dismiss" }
 { "type": "refresh_page" }
 { "type": "switch_page", "page_id": "reading_unread" }  // since 1.1
@@ -253,7 +254,7 @@ A reading list with three filter pills, one page per filter:
 
 ```jsonc
 // reading_all, reading_unread and reading_finished each send this shape;
-// only the pill colours and the rows differ.
+// only the pill colors and the rows differ.
 {
   "page": {
     "id": "reading_unread",
@@ -295,7 +296,7 @@ What the client does:
 - Widget state (stepper counts, expanded rows, drafts) is cleared when the new
   page lands, the same reset a refresh performs.
 - The selected pill comes from the new page. Mark it in each variant (for
-  example with its colours), so the server stays the source of truth.
+  example with its colors), so the server stays the source of truth.
 - Sections and widgets the new page repeats by `id` keep their identity. Send
   the same `id` for the pill row in every variant and keep the same sections
   above the list, and the row stays exactly where it is, horizontal scroll
@@ -304,7 +305,8 @@ What the client does:
 A `switch_page` sent from a widget inside the page's own presented sheet, such
 as a filter sheet that lists the same variants as the pills, closes that sheet
 once the new page has landed. If the request fails, the sheet stays open and the
-toast shows over it, so the person can pick again.
+toast shows over it, so the person can pick again. A sheet closed and opened again
+while the request was in flight is a new presentation and stays open.
 
 An action without a usable `page_id` (missing, empty or not a string) does
 nothing; debug builds log it.
@@ -330,9 +332,14 @@ mutations. This is how a tap updates one widget in place with no reload:
     { "kind": "prepend_sections", "sections": [ /* sections */ ] },
     { "kind": "replace_page", "page": { /* full page */ } }
   ],
-  "toast": { "message": "Added to favourites" }
+  "toast": { "message": "Added to favorites" }
 }
 ```
+
+The mutations describe the content the action was fired from. If a load, a pull
+to refresh or a `switch_page` has put other content on screen by the time the
+response arrives, the client skips them (debug builds log it) and still shows the
+response's `toast`, since the action itself did happen.
 
 ## Bottom sheets
 
@@ -425,7 +432,7 @@ in address, or a comment with replies to replies.
       "line_offset": 20,     // x of a parent's line from the parent's leading edge, default 20
       "line_start": 20,      // the line starts this far below the parent's anchor, default 0
       "elbow_end": 0,        // an elbow stops this far inside the child, default 0
-      "elbow_radius": 11,    // corner radius on the stroke's centre line, 0 is square, default 8
+      "elbow_radius": 11,    // corner radius on the stroke's center line, 0 is square, default 8
       "row_anchor": "center",// "center" or "top", where an elbow meets a row, default "center"
       "anchor_offset": 0     // moves each anchor down, default 0
     },
@@ -453,15 +460,16 @@ in address, or a comment with replies to replies.
 - `connector` keys fall back to their defaults one by one. A reply's own
   `connector` may set `indent`, `line_offset`, `line_start`, `elbow_end` and
   `elbow_radius` for the lines that hang from it (its replies inherit them), for a
-  level whose avatar differs in size. Colour, width and the anchor stay the thread's.
+  level whose avatar differs in size. Color, width and the anchor stay the thread's.
 - The line of a parent runs from `line_start` below its anchor (never below its
   first reply's elbow) to the elbow of its last visible reply, never past it.
   Lines are measured from the rows after layout, so they follow any row height and
   text size, and they mirror in right to left layouts.
 - `collapsible` makes every row with replies open and close them like an
   `accordion`, with a chevron at its trailing edge (in a 44 point strip the thread
-  adds to the row's trailing padding) that points forward when closed and down
-  when open. The root is the toggle as a whole and its own `tap` action is
+  adds to the row's trailing padding; the strip and the chevron grow with the
+  user's text size) that points forward when closed and down when open. With
+  Reduce Motion on, rows open and close without the spring. The root is the toggle as a whole and its own `tap` action is
   ignored, so a root that draws its own chevron should turn it off. A reply keeps
   its own actions: without a `tap` it toggles as a whole, with one only its chevron
   toggles. A closed row has no line under it. `initially_collapsed` closes the root
@@ -469,7 +477,9 @@ in address, or a comment with replies to replies.
   `bottom`) is space above and below the root's replies that closes with them, so
   a closed card ends at its root.
 - `collapse_after` shows that many replies under each row and a row that reveals
-  the rest; VoiceOver moves to the first revealed reply.
+  the rest; VoiceOver moves to the first revealed reply. That row reads
+  `more_title` with `{count}` replaced, or without one a localized "Show 3 more"
+  whose plural form follows the user's language.
 - What is open, closed or revealed is kept in the page's widget state under the
   thread's `id` and each row's path of widget ids, so send a stable `id`; a pull
   to refresh clears it like all widget state.
@@ -542,7 +552,7 @@ Backend `font.size` values scale with the user's text size setting.
   stays inside the safe area, and a widget with a margin or rounded corners keeps
   its own shape. A phone in portrait has no side strip, so nothing changes there.
 - A host whose backend does not send `max_content_width` yet can give every page
-  that lacks it a capped, centred column with `.flowMaxContentWidth(720)` on the
+  that lacks it a capped, centered column with `.flowMaxContentWidth(720)` on the
   page view. It is off unless set, and a page's own value wins.
 
 ## Compatibility (since 1.1)
@@ -579,7 +589,7 @@ Authoring rules for pages that use the 1.1 keys:
   that splits, paginates or receives mutations. Positional ids change when a page
   is replaced by a mutation, which orphans stored widget state.
 - A page that splits does not paginate. If it declares both, it stays one column
-  and a notice is recorded.
+  and a `split_refused` notice is recorded.
 - Prefer `min_item_width` to changing `arrangement` between responses. A column
   count change keeps every row alive; an arrangement change rebuilds the rows,
   which drops keyboard focus, reloads images and fires impressions again. Never
@@ -587,6 +597,9 @@ Authoring rules for pages that use the 1.1 keys:
 - Never put a new value in `width`, `columns` or `actions`.
 
 Section ids follow the same rule as widget ids: a repeat within a page is renamed
-(`sec_notes`, then `sec_notes#2`) and reported as a notice. When a paginated
-response is merged, the sections already on screen keep their ids and only the
-incoming ones are renamed.
+(`sec_notes`, then `sec_notes#2`) and reported as a notice. A rename never takes
+an id the backend sent for another section of the page, so `[s, s, s#2]` becomes
+`[s, s#3, s#2]`. When a paginated response is merged, the sections already on
+screen keep their ids and only the incoming ones are renamed. Widget renames keep
+the 1.0 rule, where a suffix can take an id a later widget was sent with and
+that widget is renamed in turn: send unique widget ids.

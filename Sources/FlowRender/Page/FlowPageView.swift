@@ -21,7 +21,7 @@ import FlowCore
 /// `\.flowLayoutContext`. What it does with the measurement is chosen by the
 /// payload: a page that declares `layout.split` shows two panes once its container
 /// is wide enough, and a page with `max_content_width` (or a host opt in through
-/// `.flowMaxContentWidth(_:)`) caps and centres its content. A page with neither
+/// `.flowMaxContentWidth(_:)`) caps and centers its content. A page with neither
 /// renders one full width column at every size.
 ///
 /// ```swift
@@ -97,7 +97,7 @@ public struct FlowPageView<LoadingView: View>: View {
                 .animation(ToastView.animation(reduceMotion: reduceMotion), value: presenter.toast?.id)
         }
         .overlay(alignment: .bottom) {
-            // A page showing two panes centres the toast over its primary pane instead.
+            // A page showing two panes centers the toast over its primary pane instead.
             if let toast = presenter.toast, toastPlacement == .page {
                 ToastView(toast: toast)
             }
@@ -238,7 +238,7 @@ public struct FlowPageView<LoadingView: View>: View {
 
     /// `max_content_width`: the scroll view stays full width, so backgrounds,
     /// indicators and gestures run edge to edge, while a column inside it is capped
-    /// and centred. Sticky bar content follows the column.
+    /// and centered. Sticky bar content follows the column.
     @ViewBuilder
     private func cappedColumn(_ page: PageModel, cap: CGFloat) -> some View {
         if let header = page.header, header.sticky {

@@ -61,7 +61,7 @@ public struct WidgetLayout: Codable, Hashable, Sendable {
     public var width: WidgetWidth?
     /// Caps the widget's width in points after `width` resolves. The cap applies to
     /// the content and its padding, the background and border follow the capped
-    /// box, and the arrangement centres the box in the width it offers.
+    /// box, and the arrangement centers the box in the width it offers.
     public var maxWidth: Double?
     /// A drop shadow behind the widget's shape, outside its corner clipping. Drawn
     /// only when present, so a layout without it renders exactly as before.

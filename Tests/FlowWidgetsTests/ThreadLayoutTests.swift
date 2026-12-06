@@ -256,7 +256,7 @@ final class ThreadLayoutTests: XCTestCase {
         let connectors = ThreadGeometry.connectors(slots: slots)
         XCTAssertEqual(connectors.map(\.x), [32, 62])
         XCTAssertEqual(connectors.map(\.top), [52, 102])
-        XCTAssertEqual(connectors[0].elbows.map(\.y), [88, 262], "A more row anchors at its centre")
+        XCTAssertEqual(connectors[0].elbows.map(\.y), [88, 262], "A more row anchors at its center")
         XCTAssertEqual(connectors[1].elbows.map(\.endX), [78, 78])
     }
 

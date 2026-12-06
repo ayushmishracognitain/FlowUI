@@ -9,7 +9,7 @@ import Foundation
 /// Every key is optional. A missing or unusable `color` is black at 12 percent, a
 /// missing or negative `radius` is 2, and a missing offset is 0.
 public struct FlowShadowData: Codable, Hashable, Sendable {
-    /// The shadow colour, `dark_hex` included. 8 digit hex is alpha first.
+    /// The shadow color, `dark_hex` included. 8 digit hex is alpha first.
     public var color: ColorData?
     /// The blur radius in points.
     public var radius: Double?

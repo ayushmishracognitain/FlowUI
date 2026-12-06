@@ -85,7 +85,7 @@ public struct FlowThreadContent: WidgetContent {
     public let divider: SeparatorData?
     /// Whether a row with replies opens and closes them. See `FlowThreadWidget` for how.
     public let collapsible: Bool
-    /// The colour of the open and close chevron. The theme's secondary text colour when absent.
+    /// The color of the open and close chevron. The theme's secondary text color when absent.
     public let chevronColor: ColorData?
     /// Whether the root starts closed when `collapsible`. Replies with replies start open.
     public let initiallyCollapsed: Bool
