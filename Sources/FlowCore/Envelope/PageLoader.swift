@@ -15,7 +15,7 @@ public struct PageRequest: Sendable {
     public let pageID: String
     public let kind: Kind
     /// What this client can render, for a host that forwards it to the backend.
-    /// `nil` describes a client that says nothing about itself, as 1.0.0 clients do.
+    /// `nil` describes a client that says nothing about itself.
     public let client: FlowClientInfo?
 
     public init(pageID: String, kind: Kind) {
@@ -79,15 +79,15 @@ public struct FlowClientInfo: Sendable, Hashable, Codable {
         case actionTypes = "action_types"
     }
 
-    /// Creates a description of this client. The widget types are sorted and de
-    /// duplicated so equal clients compare equal, and the action types are
+    /// Creates a description of this client. The widget types are sorted and
+    /// deduplicated so equal clients compare equal, and the action types are
     /// `builtInActionTypes`.
     public init(schemaVersion: String = FlowClientInfo.currentSchemaVersion, widgetTypes: [String] = []) {
         self.init(schemaVersion: schemaVersion, widgetTypes: widgetTypes, actionTypes: Self.builtInActionTypes)
     }
 
-    /// Creates a description with an explicit list of action types, sorted and de
-    /// duplicated like the widget types.
+    /// Creates a description with an explicit list of action types, sorted and
+    /// deduplicated like the widget types.
     public init(schemaVersion: String, widgetTypes: [String], actionTypes: [String]) {
         self.schemaVersion = schemaVersion
         self.widgetTypes = Array(Set(widgetTypes)).sorted()

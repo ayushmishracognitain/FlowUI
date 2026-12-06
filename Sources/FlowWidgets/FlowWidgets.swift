@@ -22,9 +22,9 @@ public enum FlowWidgets {
     /// The eight starter widget types FlowUI 1.0.0 shipped, in the order it
     /// registered them.
     ///
-    /// These replace a host widget of the same name in `register(on:)`, as they
-    /// did in 1.0.0. Every starter added later is in `all` but not here, and
-    /// yields to a host widget of the same name instead.
+    /// These replace a host widget of the same name in `register(on:)`. Every
+    /// starter added later is in `all` but not here, and yields to a host widget
+    /// of the same name instead.
     public static var firstRelease: [any WidgetView.Type] {
         [
             TitleBlockWidget.self,

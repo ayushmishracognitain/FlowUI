@@ -81,7 +81,7 @@ public struct WidgetLayoutModifier: ViewModifier {
 /// The one step of the widget chrome that differs between widgets: how the
 /// padded content takes its width.
 enum WidgetWidthStep: Equatable {
-    /// `width` alone, as in 1.0: a widget without `max_width` outside a capped bar.
+    /// `width` alone: a widget without `max_width` outside a capped bar.
     case plain
     /// `max_width`: the content and its padding are capped after `width`, and the
     /// background and border follow the capped box. The arrangement centers the

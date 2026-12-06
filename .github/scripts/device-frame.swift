@@ -78,7 +78,7 @@ context.scaleBy(x: scale, y: scale)
 context.interpolationQuality = .high
 
 // The capture fills the glass. Aspect ratios agree to three decimals, so this is
-// a fit rather than a stretch, but centre it anyway in case a future device does
+// a fit rather than a stretch, but center it anyway in case a future device does
 // not line up as neatly.
 let captureAspect = Double(screenshot.width) / Double(screenshot.height)
 let screenAspect = screen.width / screen.height

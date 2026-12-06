@@ -448,7 +448,7 @@
           },
           {
             "type": "button_row",
-            "id": "favourite_cta",
+            "id": "favorite_cta",
             "layout": {
               "margin": {
                 "top": 8,
@@ -459,11 +459,11 @@
             "data": {
               "buttons": [
                 {
-                  "title": "Mark Walden as favourite",
+                  "title": "Mark Walden as favorite",
                   "style": "outline",
                   "action": {
                     "type": "api",
-                    "endpoint": "favourite",
+                    "endpoint": "favorite",
                     "widget_id": "book_1"
                   }
                 }

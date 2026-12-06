@@ -25,7 +25,7 @@ struct NavToolbarItem: Equatable, Sendable {
     /// The action the tap dispatches, or `nil` for a button that does nothing.
     var action: ActionData?
     var isDisabled: Bool
-    /// The colour the label is drawn in: the title colour, else the icon colour,
+    /// The color the label is drawn in: the title color, else the icon color,
     /// else `nil` for the system tint.
     var tint: ColorData?
 
@@ -236,8 +236,8 @@ private struct NavTitleModifier: ViewModifier {
 }
 
 /// Paints the navigation bar (iOS) or window toolbar (macOS) in the nav's
-/// `bg_color` and keeps it visible, so the bar matches the colour the page asks
-/// for. Without a resolvable colour the system background stays.
+/// `bg_color` and keeps it visible, so the bar matches the color the page asks
+/// for. Without a resolvable color the system background stays.
 private struct ToolbarBackgroundModifier: ViewModifier {
     let color: Color?
 

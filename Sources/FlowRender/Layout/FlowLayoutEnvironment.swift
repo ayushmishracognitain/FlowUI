@@ -54,7 +54,7 @@ extension EnvironmentValues {
 }
 
 public extension View {
-    /// Caps and centres the content of every `FlowPageView` below this point whose
+    /// Caps and centers the content of every `FlowPageView` below this point whose
     /// page declares no `max_content_width`.
     ///
     /// Off unless set: without this modifier, or with `nil`, such a page fills its

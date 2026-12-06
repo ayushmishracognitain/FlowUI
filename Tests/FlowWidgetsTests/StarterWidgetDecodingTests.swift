@@ -72,8 +72,8 @@ final class StarterWidgetDecodingTests: XCTestCase {
     // MARK: - Optional fields and shorthand
 
     func testStepperRowDefaultsEverythingButTitle() throws {
-        let content = try decode(StepperRowContent.self, #"{"title": "Travellers"}"#)
-        XCTAssertEqual(content.title.text, "Travellers")
+        let content = try decode(StepperRowContent.self, #"{"title": "Travelers"}"#)
+        XCTAssertEqual(content.title.text, "Travelers")
         XCTAssertNil(content.min)
         XCTAssertNil(content.max)
         XCTAssertNil(content.initial)

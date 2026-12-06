@@ -20,9 +20,9 @@
           },
           {
             "type": "stepper_row",
-            "id": "traveller_count",
+            "id": "traveler_count",
             "layout": { "padding": { "top": 10, "left": 12, "right": 12, "bottom": 10 }, "corner_radius": 12, "background": { "hex": "#F8F8F8", "dark_hex": "#1C1C1E" } },
-            "data": { "title": { "text": "Travellers", "font": { "size": 16, "weight": "semibold" } }, "subtitle": { "text": "Including you", "color": "#767676" }, "min": 1, "max": 8, "initial": 1 }
+            "data": { "title": { "text": "Travelers", "font": { "size": 16, "weight": "semibold" } }, "subtitle": { "text": "Including you", "color": "#767676" }, "min": 1, "max": 8, "initial": 1 }
           },
           {
             "type": "accordion",
