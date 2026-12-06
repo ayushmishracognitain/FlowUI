@@ -25,6 +25,8 @@ public final class PageStore {
     public let stateStore = WidgetStateStore()
     /// Problems from the most recent decode, surfaced by the debug overlay.
     public private(set) var diagnostics = DecodeDiagnostics()
+    /// The measurement of the page showing this store, read by the debug overlay.
+    @ObservationIgnored weak var layoutObserver: FlowLayoutObserver?
 
     private let loader: any PageLoader
     /// The in flight page fetch. Retained so a newer request can cancel an older
