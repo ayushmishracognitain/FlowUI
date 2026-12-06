@@ -50,6 +50,12 @@ let package = Package(
             resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),
+        // Layout decisions are pure functions over measured numbers, tested with no view.
+        .testTarget(
+            name: "FlowRenderTests",
+            dependencies: ["FlowRender"],
+            swiftSettings: swiftSettings
+        ),
         .testTarget(
             name: "FlowWidgetsTests",
             dependencies: ["FlowWidgets"],

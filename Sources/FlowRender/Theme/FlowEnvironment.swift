@@ -9,6 +9,10 @@ private struct FlowImageLoaderKey: EnvironmentKey {
     static let defaultValue: any FlowImageLoader = DefaultImageLoader()
 }
 
+private struct FlowLayoutContextKey: EnvironmentKey {
+    static let defaultValue = FlowLayoutContext.unspecified
+}
+
 public extension EnvironmentValues {
     /// The active theme. Install a custom one with `.flowTheme(_:)` at the root.
     var flowTheme: any ThemeProvider {
@@ -20,6 +24,13 @@ public extension EnvironmentValues {
     var flowImageLoader: any FlowImageLoader {
         get { self[FlowImageLoaderKey.self] }
         set { self[FlowImageLoaderKey.self] = newValue }
+    }
+
+    /// The container the content below this point is laid out in. The page sets it
+    /// from its own measurement; `.unspecified` until then.
+    var flowLayoutContext: FlowLayoutContext {
+        get { self[FlowLayoutContextKey.self] }
+        set { self[FlowLayoutContextKey.self] = newValue }
     }
 }
 
