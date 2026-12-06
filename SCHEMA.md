@@ -97,7 +97,7 @@ visible.
 
 ```jsonc
 {
-  "id": "sec_popular",                     // recommended for stable identity
+  "id": "sec_up_next",                     // recommended for stable identity
   "layout": {
     "arrangement": "vertical",             // "vertical" | "carousel" | "grid"
     "columns": 2,                          // grid only
@@ -130,8 +130,8 @@ absent) at every width.
 
 ```jsonc
 {
-  "type": "image_text_card",               // required, selects the component
-  "id": "product_1",                          // recommended, used for state and mutations
+  "type": "image_text_card",               // required, selects the widget view
+  "id": "book_1",                             // recommended, used for state and mutations
   "layout": { /* WidgetLayout, see below */ },
   "data": { /* payload owned by the widget type */ },
   "actions": { "tap": { /* ActionData */ }, "long_press": { }, "change": { } },
@@ -151,8 +151,8 @@ the response. That is stable across refreshes of the same payload, which is what
 keeps scroll position and in flight images alive, but it moves if you reorder the
 page and it cannot be targeted by a mutation.
 
-**Ids must be unique within a page.** A repeat is renamed (`cart_row`, then
-`cart_row#2`) and reported as a `duplicateID` diagnostic, because duplicate ids
+**Ids must be unique within a page.** A repeat is renamed (`note_row`, then
+`note_row#2`) and reported as a `duplicateID` diagnostic, because duplicate ids
 break list rendering and make `replace_widget` ambiguous.
 
 ### WidgetLayout, the backend controlled chrome
@@ -194,7 +194,7 @@ These small shapes appear inside widget payloads everywhere.
 | TextData | `"Hello"` or `{ "text": "Hello", "font": FontData, "color": ColorData, "alignment": "leading\|center\|trailing", "max_lines": 2, "is_markdown": true }` | Bare string shorthand accepted |
 | ColorData | `"#4F8CFF"` or `{ "hex": "#4F8CFF", "dark_hex": "#FF6B6B", "token": "surface.primary", "alpha": 0.8 }` | `token` wins when the host has a design system; 8 digit hex is alpha first |
 | FontData | `{ "size": 16, "weight": "semibold", "token": "title.large" }` | Weights: regular, medium, semibold, bold, heavy, light |
-| ImageData | `"https://..."` or `{ "url": "https://...", "aspect_ratio": 2.2, "scale_mode": "fill\|fit", "corner_radius": 12, "placeholder_color": ColorData, "shimmer": true, "alt": "AirPods in a case" }` | `aspect_ratio` reserves the shape before loading. `alt` is read by VoiceOver; an image without one is treated as decorative and hidden |
+| ImageData | `"https://..."` or `{ "url": "https://...", "aspect_ratio": 2.2, "scale_mode": "fill\|fit", "corner_radius": 12, "placeholder_color": ColorData, "shimmer": true, "alt": "A paperback on a desk" }` | `aspect_ratio` reserves the shape before loading. `alt` is read by VoiceOver; an image without one is treated as decorative and hidden |
 | IconData | `"star.fill"` or `{ "symbol": "star.fill", "size": 14, "color": ColorData, "action": ActionData }` | SF Symbol names |
 | ButtonData | `{ "title": TextData, "style": "solid\|outline\|plain", "bg_color": ColorData, "corner_radius": 12, "icon": IconData, "full_width": true, "disabled": false, "action": ActionData }` | |
 | TagData | `{ "text": TextData, "bg_color": ColorData, "border_color": ColorData, "corner_radius": 6, "icon": IconData, "action": ActionData }` | |
@@ -228,8 +228,8 @@ mutations. This is how a tap updates one widget in place with no reload:
 // response to an api action
 {
   "mutations": [
-    { "kind": "replace_widget", "id": "product_1", "widget": { /* full widget */ } },
-    { "kind": "remove_widget", "id": "product_2" },
+    { "kind": "replace_widget", "id": "book_1", "widget": { /* full widget */ } },
+    { "kind": "remove_widget", "id": "book_2" },
     { "kind": "append_sections", "sections": [ /* sections */ ] },
     { "kind": "prepend_sections", "sections": [ /* sections */ ] },
     { "kind": "replace_page", "page": { /* full page */ } }
@@ -301,9 +301,9 @@ enough to count as seen, so your event schema stays yours:
 ```jsonc
 {
   "type": "image_text_card",
-  "id": "product_1",
-  "tracking": { "impression_id": "imp_1", "surface": "home_feed", "slot": 3 },
-  "data": { "title": "AirPods Pro 2" }
+  "id": "book_1",
+  "tracking": { "impression_id": "imp_1", "surface": "reading_list", "slot": 3 },
+  "data": { "title": "Walden" }
 }
 ```
 
@@ -315,7 +315,7 @@ Two things the backend controls:
 
 - **`alt` on images.** Anything carrying meaning needs one. Images without `alt`
   are hidden from VoiceOver as decorative, which is right for backdrops and wrong
-  for product photos.
+  for photos that carry meaning.
 - **`actions.tap`.** A widget with a tap action is automatically announced as a
   button with an activation action. You get this for free by declaring the action
   rather than by any extra field.

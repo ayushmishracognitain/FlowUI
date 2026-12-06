@@ -10,9 +10,9 @@ import FlowRender
 ///   "type": "image_text_card",
 ///   "data": {
 ///     "image": { "url": "https://…", "aspect_ratio": 1, "corner_radius": 10 },
-///     "title": "AirPods Pro 2",
-///     "subtitle": { "text": "Active noise cancellation", "color": "#767676" },
-///     "tags": [{ "text": "BESTSELLER" }],
+///     "title": "Walden",
+///     "subtitle": { "text": "Henry David Thoreau", "color": "#767676" },
+///     "tags": [{ "text": "ESSAY" }],
 ///     "trailing_icon": "chevron.right"
 ///   },
 ///   "actions": { "tap": { "type": "open_bottom_sheet", "sheet": { … } } }
@@ -120,10 +120,10 @@ public struct ImageTextCardWidget: WidgetView, WidgetSkeletonProviding {
     ImageTextCardWidget(
         content: ImageTextCardContent(
             image: ImageData(url: "https://picsum.photos/id/9/144", aspectRatio: 1, cornerRadius: CornerRadiusData(uniform: 10)),
-            title: TextData(text: "AirPods Pro 2", font: FontData(size: 16, weight: "semibold")),
-            subtitle: TextData(text: "Active noise cancellation", color: ColorData(hex: "#767676")),
+            title: TextData(text: "Walden", font: FontData(size: 16, weight: "semibold")),
+            subtitle: TextData(text: "Henry David Thoreau", color: ColorData(hex: "#767676")),
             tags: [TagData(
-                text: TextData(text: "BESTSELLER", color: ColorData(hex: "#FFFFFF")),
+                text: TextData(text: "ESSAY", color: ColorData(hex: "#FFFFFF")),
                 backgroundColor: ColorData(hex: "#4F8CFF")
             )],
             trailingIcon: IconData(symbol: "chevron.right", size: 13, color: ColorData(hex: "#B5B5B5"))

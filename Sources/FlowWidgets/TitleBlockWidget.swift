@@ -8,8 +8,8 @@ import FlowRender
 /// {
 ///   "type": "title_block",
 ///   "data": {
-///     "title": { "text": "Popular this week", "font": { "size": 20, "weight": "bold" } },
-///     "subtitle": "Curated for your taste"
+///     "title": { "text": "Up next", "font": { "size": 20, "weight": "bold" } },
+///     "subtitle": "Three books on your list"
 ///   }
 /// }
 /// ```
@@ -72,8 +72,8 @@ public struct TitleBlockWidget: WidgetView, WidgetSkeletonProviding {
 #Preview("title_block", traits: .sizeThatFitsLayout) {
     TitleBlockWidget(
         content: TitleBlockContent(
-            title: TextData(text: "Popular this week", font: FontData(size: 20, weight: "bold")),
-            subtitle: TextData(text: "Curated for your taste", color: ColorData(hex: "#767676"))
+            title: TextData(text: "Up next", font: FontData(size: 20, weight: "bold")),
+            subtitle: TextData(text: "Three books on your list", color: ColorData(hex: "#767676"))
         ),
         context: .inert()
     )

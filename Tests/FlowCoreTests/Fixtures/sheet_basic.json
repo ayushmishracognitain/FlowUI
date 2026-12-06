@@ -4,21 +4,21 @@
     "config": { "detents": ["medium", 0.9], "grabber": true, "dismissible": true, "corner_radius": 24 },
     "header": {
       "widgets": [
-        { "type": "test_text", "id": "sheet_title", "data": { "title": "Confirm order" } }
+        { "type": "test_text", "id": "sheet_title", "data": { "title": "Trip summary" } }
       ]
     },
     "sections": [
       {
         "id": "sheet_body",
         "widgets": [
-          { "type": "test_text", "id": "line_1", "data": { "title": "1 x iPhone 16 Pro" } },
-          { "type": "test_text", "id": "line_2", "data": { "title": "1 x Clear Case" } }
+          { "type": "test_text", "id": "line_1", "data": { "title": "Day 1: Alfama walk" } },
+          { "type": "test_text", "id": "line_2", "data": { "title": "Day 2: Belem by tram" } }
         ]
       }
     ],
     "footer": {
       "widgets": [
-        { "type": "test_text", "id": "sheet_cta", "data": { "title": "Place order" } }
+        { "type": "test_text", "id": "sheet_cta", "data": { "title": "Save trip" } }
       ]
     }
   }

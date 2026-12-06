@@ -9,9 +9,9 @@ import FlowRender
 ///   "type": "button_row",
 ///   "data": {
 ///     "buttons": [
-///       { "title": "Accept", "bg_color": "#15803D", "full_width": true,
-///         "action": { "type": "api", "endpoint": "accept" } },
-///       { "title": "Reject", "style": "outline", "action": { "type": "toast", "message": "Rejected" } }
+///       { "title": "Save", "bg_color": "#4F8CFF", "full_width": true,
+///         "action": { "type": "api", "endpoint": "save" } },
+///       { "title": "Discard", "style": "outline", "action": { "type": "toast", "message": "Discarded" } }
 ///     ]
 ///   }
 /// }
@@ -61,11 +61,11 @@ public struct ButtonRowWidget: WidgetView {
     ButtonRowWidget(
         content: ButtonRowContent(buttons: [
             ButtonData(
-                title: TextData(text: "Accept", color: ColorData(hex: "#FFFFFF")),
-                backgroundColor: ColorData(hex: "#15803D"),
+                title: TextData(text: "Save", color: ColorData(hex: "#FFFFFF")),
+                backgroundColor: ColorData(hex: "#4F8CFF"),
                 isFullWidth: true
             ),
-            ButtonData(title: TextData(text: "Reject"), style: "outline")
+            ButtonData(title: TextData(text: "Discard"), style: "outline")
         ]),
         context: .inert()
     )

@@ -5,11 +5,9 @@ import SwiftUI
 /// Works in both appearances: the highlight is a translucent band moving across
 /// the view, masked to the view's own bounds.
 ///
-/// The sweep is masked to a rectangle rather than to `content`. Masking with the
-/// content itself put the whole widget in the view tree a second time, doubling
-/// its layout and render cost for what is only ever a decorative band. The
-/// animation is also driven by `.task` rather than `.onAppear`, so a row scrolled
-/// out of a lazy stack stops animating instead of running forever offscreen.
+/// The sweep is masked to a rectangle, not to `content`: a content mask would
+/// place the widget in the view tree twice. The animation runs from `.task`, so a
+/// row scrolled out of a lazy stack stops animating.
 public struct ShimmerModifier: ViewModifier {
     private let active: Bool
     @State private var phase: CGFloat = -1.5

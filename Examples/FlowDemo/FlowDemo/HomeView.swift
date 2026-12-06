@@ -10,17 +10,17 @@ struct HomeView: View {
         RoutedNavigationStack {
             List {
                 Section("Pages") {
-                    NavigationLink("Home feed") {
-                        DemoPageScreen(pageID: "home", title: "Home feed")
+                    NavigationLink("Reading list") {
+                        DemoPageScreen(pageID: "home", title: "Reading list")
                     }
-                    NavigationLink("Gradient showcase") {
-                        DemoPageScreen(pageID: "showcase", title: "Showcase")
+                    NavigationLink("Trip planner") {
+                        DemoPageScreen(pageID: "showcase", title: "Trip planner")
                     }
                     NavigationLink("Layouts: carousel, grid, vertical") {
                         DemoPageScreen(pageID: "layouts", title: "Layouts")
                     }
-                    NavigationLink("Paginated feed") {
-                        DemoPageScreen(pageID: "feed", title: "Paginated feed")
+                    NavigationLink("Paginated notes") {
+                        DemoPageScreen(pageID: "feed", title: "Paginated notes")
                     }
                     NavigationLink("Problem widgets") {
                         DemoPageScreen(pageID: "problems", title: "Problem widgets")

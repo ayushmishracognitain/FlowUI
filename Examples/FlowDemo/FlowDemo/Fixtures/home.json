@@ -26,19 +26,19 @@
                 "corner_radius": 14
               },
               {
-                "text": "Audio",
+                "text": "Unread",
                 "corner_radius": 14
               },
               {
-                "text": "Wearables",
+                "text": "Essays",
                 "corner_radius": 14
               },
               {
-                "text": "Laptops",
+                "text": "Fiction",
                 "corner_radius": 14
               },
               {
-                "text": "Deals",
+                "text": "Poetry",
                 "corner_radius": 14
               }
             ]
@@ -73,7 +73,7 @@
                 "shimmer": true
               },
               "title": {
-                "text": "50% off first order",
+                "text": "Continue reading",
                 "font": {
                   "size": 22,
                   "weight": "bold"
@@ -81,19 +81,19 @@
                 "color": "#FFFFFF"
               },
               "subtitle": {
-                "text": "Use code WELCOME",
+                "text": "Middlemarch, chapter 12",
                 "color": "#CCFFFFFF"
               }
             },
             "actions": {
               "tap": {
                 "type": "deeplink",
-                "url": "flowdemo://offers/welcome"
+                "url": "flowdemo://books/middlemarch"
               }
             },
             "tracking": {
               "impression_id": "imp_banner_1",
-              "surface": "home_feed",
+              "surface": "reading_list",
               "section": "sec_banners"
             }
           },
@@ -111,7 +111,7 @@
                 "shimmer": true
               },
               "title": {
-                "text": "Free delivery week",
+                "text": "New in your library",
                 "font": {
                   "size": 22,
                   "weight": "bold"
@@ -129,7 +129,7 @@
         ]
       },
       {
-        "id": "sec_popular",
+        "id": "sec_up_next",
         "layout": {
           "arrangement": "vertical",
           "item_spacing": 0,
@@ -139,7 +139,7 @@
         },
         "header": {
           "type": "title_block",
-          "id": "popular_title",
+          "id": "up_next_title",
           "layout": {
             "padding": {
               "top": 4,
@@ -154,7 +154,7 @@
           },
           "data": {
             "title": {
-              "text": "Popular this week",
+              "text": "Up next",
               "font": {
                 "size": 20,
                 "weight": "bold"
@@ -169,7 +169,7 @@
         "widgets": [
           {
             "type": "image_text_card",
-            "id": "product_1",
+            "id": "book_1",
             "layout": {
               "margin": {
                 "top": 4,
@@ -196,20 +196,20 @@
                 "corner_radius": 10
               },
               "title": {
-                "text": "AirPods Pro 2",
+                "text": "Walden",
                 "font": {
                   "size": 16,
                   "weight": "semibold"
                 }
               },
               "subtitle": {
-                "text": "Active noise cancellation",
+                "text": "Henry David Thoreau",
                 "color": "#767676"
               },
               "tags": [
                 {
                   "text": {
-                    "text": "BESTSELLER",
+                    "text": "ESSAY",
                     "color": "#FFFFFF",
                     "font": {
                       "size": 10,
@@ -229,7 +229,7 @@
               "tap": {
                 "type": "open_bottom_sheet",
                 "sheet": {
-                  "id": "product_1_sheet",
+                  "id": "book_1_sheet",
                   "config": {
                     "detents": [
                       "medium",
@@ -253,14 +253,14 @@
                         },
                         "data": {
                           "title": {
-                            "text": "AirPods Pro 2",
+                            "text": "Walden",
                             "font": {
                               "size": 20,
                               "weight": "bold"
                             }
                           },
                           "subtitle": {
-                            "text": "Choose your configuration",
+                            "text": "Choose your reading plan",
                             "color": "#767676"
                           }
                         }
@@ -308,7 +308,7 @@
                         },
                         {
                           "type": "stepper_row",
-                          "id": "sheet_qty",
+                          "id": "sheet_chapters",
                           "layout": {
                             "padding": {
                               "top": 8,
@@ -319,7 +319,7 @@
                           },
                           "data": {
                             "title": {
-                              "text": "Quantity",
+                              "text": "Chapters per day",
                               "font": {
                                 "size": 16,
                                 "weight": "medium"
@@ -332,7 +332,7 @@
                           "actions": {
                             "change": {
                               "type": "api",
-                              "endpoint": "cart/update"
+                              "endpoint": "reading/update"
                             }
                           }
                         }
@@ -356,14 +356,14 @@
                           "buttons": [
                             {
                               "title": {
-                                "text": "Add to cart",
+                                "text": "Add to my list",
                                 "color": "#FFFFFF"
                               },
                               "bg_color": "#4F8CFF",
                               "full_width": true,
                               "action": {
                                 "type": "toast",
-                                "message": "Added to cart"
+                                "message": "Added to your list"
                               }
                             }
                           ]
@@ -375,14 +375,14 @@
               }
             },
             "tracking": {
-              "impression_id": "imp_product_1",
-              "surface": "home_feed",
-              "section": "sec_popular"
+              "impression_id": "imp_book_1",
+              "surface": "reading_list",
+              "section": "sec_up_next"
             }
           },
           {
             "type": "image_text_card",
-            "id": "product_2",
+            "id": "book_2",
             "layout": {
               "margin": {
                 "top": 4,
@@ -409,27 +409,27 @@
                 "corner_radius": 10
               },
               "title": {
-                "text": "Watch Series 10",
+                "text": "Middlemarch",
                 "font": {
                   "size": 16,
                   "weight": "semibold"
                 }
               },
               "subtitle": {
-                "text": "GPS, 46 mm",
+                "text": "George Eliot",
                 "color": "#767676"
               },
               "tags": [
                 {
                   "text": {
-                    "text": "4.4",
-                    "color": "#15803D"
+                    "text": "12 min",
+                    "color": "#4F8CFF"
                   },
-                  "border_color": "#15803D",
+                  "border_color": "#4F8CFF",
                   "icon": {
-                    "symbol": "star.fill",
+                    "symbol": "clock",
                     "size": 9,
-                    "color": "#15803D"
+                    "color": "#4F8CFF"
                   }
                 }
               ]
@@ -437,13 +437,13 @@
             "actions": {
               "tap": {
                 "type": "toast",
-                "message": "Watch Series 10 tapped"
+                "message": "Middlemarch tapped"
               }
             },
             "tracking": {
-              "impression_id": "imp_product_2",
-              "surface": "home_feed",
-              "section": "sec_popular"
+              "impression_id": "imp_book_2",
+              "surface": "reading_list",
+              "section": "sec_up_next"
             }
           },
           {
@@ -459,12 +459,12 @@
             "data": {
               "buttons": [
                 {
-                  "title": "Mark today's pick as favourite",
+                  "title": "Mark Walden as favourite",
                   "style": "outline",
                   "action": {
                     "type": "api",
                     "endpoint": "favourite",
-                    "widget_id": "product_1"
+                    "widget_id": "book_1"
                   }
                 }
               ]
@@ -504,15 +504,15 @@
               }
             },
             "subtitle": {
-              "text": "order_card is registered by the demo app, not the framework",
+              "text": "itinerary_card is registered by the demo app, not the framework",
               "color": "#767676"
             }
           }
         },
         "widgets": [
           {
-            "type": "order_card",
-            "id": "order_1042",
+            "type": "itinerary_card",
+            "id": "itinerary_lisbon",
             "layout": {
               "margin": {
                 "left": 16,
@@ -538,30 +538,20 @@
               }
             },
             "data": {
-              "order_number": {
-                "text": "Order #1042",
+              "destination": {
+                "text": "Lisbon",
                 "font": {
                   "size": 16,
                   "weight": "semibold"
                 }
               },
-              "status": {
-                "text": {
-                  "text": "SHIPPED",
-                  "color": "#B7791F",
-                  "font": {
-                    "size": 10,
-                    "weight": "bold"
-                  }
-                },
-                "bg_color": "#FEF3C7"
-              },
-              "items": [
-                "2 x AirPods Pro 2",
-                "1 x USB C Cable"
+              "stops": [
+                "Alfama walk",
+                "Belem by tram",
+                "Sintra day trip"
               ],
-              "total": {
-                "text": "Total 1,258",
+              "date_range": {
+                "text": "12 to 15 May",
                 "font": {
                   "size": 14,
                   "weight": "semibold"
@@ -571,7 +561,7 @@
             "actions": {
               "tap": {
                 "type": "deeplink",
-                "url": "flowdemo://orders/1042"
+                "url": "flowdemo://trips/lisbon"
               }
             }
           }
@@ -589,7 +579,7 @@
         "widgets": [
           {
             "type": "accordion",
-            "id": "faq_refunds",
+            "id": "faq_sync",
             "layout": {
               "margin": {
                 "left": 16,
@@ -609,7 +599,7 @@
             },
             "data": {
               "header": {
-                "text": "How do refunds work?",
+                "text": "How does syncing work?",
                 "font": {
                   "size": 16,
                   "weight": "semibold"
@@ -621,13 +611,13 @@
                   "id": "faq_a1",
                   "data": {
                     "title": {
-                      "text": "Refunds land in 5 to 7 business days",
+                      "text": "Your list syncs when you open the app",
                       "font": {
                         "size": 14
                       }
                     },
                     "subtitle": {
-                      "text": "Straight back to the original payment method",
+                      "text": "Changes on one device appear on the others",
                       "color": "#767676"
                     }
                   }
@@ -638,11 +628,11 @@
                   "data": {
                     "buttons": [
                       {
-                        "title": "Contact support",
+                        "title": "Open sync settings",
                         "style": "plain",
                         "action": {
                           "type": "toast",
-                          "message": "Support chat would open"
+                          "message": "Sync settings would open"
                         }
                       }
                     ]
@@ -659,7 +649,7 @@
       "widgets": [
         {
           "type": "button_row",
-          "id": "cart_cta",
+          "id": "add_cta",
           "layout": {
             "padding": {
               "top": 10,
@@ -672,14 +662,14 @@
             "buttons": [
               {
                 "title": {
-                  "text": "View cart",
+                  "text": "Add a book",
                   "color": "#FFFFFF"
                 },
-                "bg_color": "#15803D",
+                "bg_color": "#4F8CFF",
                 "full_width": true,
                 "action": {
                   "type": "toast",
-                  "message": "Cart has 3 items"
+                  "message": "Add a book would open"
                 }
               }
             ]

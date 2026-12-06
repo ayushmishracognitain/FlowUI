@@ -10,8 +10,8 @@ import FlowRender
 ///   "data": {
 ///     "tags": [
 ///       { "text": "All", "bg_color": "#4F8CFF", "action": { "type": "api", "filter": "all" } },
-///       { "text": "Audio" },
-///       { "text": "Wearables" }
+///       { "text": "Unread" },
+///       { "text": "Essays" }
 ///     ]
 ///   }
 /// }
@@ -68,9 +68,9 @@ public struct TagRailWidget: WidgetView {
                 backgroundColor: ColorData(hex: "#4F8CFF"),
                 cornerRadius: CornerRadiusData(uniform: 14)
             ),
-            TagData(text: TextData(text: "Audio"), cornerRadius: CornerRadiusData(uniform: 14)),
-            TagData(text: TextData(text: "Wearables"), cornerRadius: CornerRadiusData(uniform: 14)),
-            TagData(text: TextData(text: "Laptops"), cornerRadius: CornerRadiusData(uniform: 14))
+            TagData(text: TextData(text: "Unread"), cornerRadius: CornerRadiusData(uniform: 14)),
+            TagData(text: TextData(text: "Essays"), cornerRadius: CornerRadiusData(uniform: 14)),
+            TagData(text: TextData(text: "Fiction"), cornerRadius: CornerRadiusData(uniform: 14))
         ]),
         context: .inert()
     )

@@ -12,29 +12,26 @@ colors, dark mode and theming for free.
 ```swift
 import FlowCore
 
-struct OrderCardContent: WidgetContent, Hashable {
-    static let widgetType = "order_card"    // the string your backend sends
+struct ItineraryCardContent: WidgetContent, Hashable {
+    static let widgetType = "itinerary_card"    // the string your backend sends
 
-    let orderNumber: TextData
-    let status: TagData?
-    let items: [TextData]
-    let total: TextData?
+    let destination: TextData
+    let stops: [TextData]
+    let dateRange: TextData?
 
     private enum CodingKeys: String, CodingKey {
-        case orderNumber = "order_number"
-        case status
-        case items
-        case total
+        case destination
+        case stops
+        case dateRange = "date_range"
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        orderNumber = try container.decode(TextData.self, forKey: .orderNumber)
-        status = try container.decodeIfPresent(TagData.self, forKey: .status)
+        destination = try container.decode(TextData.self, forKey: .destination)
         // LossyArray, not [TextData]: a synthesized array is all or nothing, so one
         // bad element would take the whole widget with it.
-        items = try container.decodeIfPresent(LossyArray<TextData>.self, forKey: .items)?.elements ?? []
-        total = try container.decodeIfPresent(TextData.self, forKey: .total)
+        stops = try container.decodeIfPresent(LossyArray<TextData>.self, forKey: .stops)?.elements ?? []
+        dateRange = try container.decodeIfPresent(TextData.self, forKey: .dateRange)
     }
 }
 ```
@@ -59,22 +56,19 @@ mode and your widget will too.
 import SwiftUI
 import FlowRender
 
-struct OrderCardWidget: WidgetView {
-    let content: OrderCardContent
+struct ItineraryCardWidget: WidgetView {
+    let content: ItineraryCardContent
     let context: WidgetContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                FlowText(content.orderNumber)
-                if let status = content.status { FlowTag(status) }
+            FlowText(content.destination)
+            ForEach(Array(content.stops.enumerated()), id: \.offset) { _, stop in
+                FlowText(stop)
             }
-            ForEach(Array(content.items.enumerated()), id: \.offset) { _, item in
-                FlowText(item)
-            }
-            if let total = content.total {
+            if let dateRange = content.dateRange {
                 Divider()
-                FlowText(total)
+                FlowText(dateRange)
             }
         }
     }
@@ -88,7 +82,7 @@ your view. Your view owns only what is inside.
 ## 3. Register it
 
 ```swift
-registry.register(OrderCardWidget.self)
+registry.register(ItineraryCardWidget.self)
 ```
 
 Done. The widget now works everywhere: vertical sections, carousels, grids,
@@ -164,7 +158,7 @@ does not report every row it passes.
 
 ## Custom actions
 
-Backend wants `{ "type": "deeplink", "url": "app://orders/42" }`? Register a
+Backend wants `{ "type": "deeplink", "url": "app://trips/42" }`? Register a
 handler; the newest registration wins, so you can also override built ins.
 
 ```swift
@@ -190,7 +184,7 @@ Conform to `WidgetSkeletonProviding` and loading states mirror your widget's
 real shape instead of a generic block:
 
 ```swift
-extension OrderCardWidget: WidgetSkeletonProviding {
+extension ItineraryCardWidget: WidgetSkeletonProviding {
     static func skeleton() -> AnyView {
         AnyView(
             VStack(alignment: .leading, spacing: 8) {
@@ -212,5 +206,5 @@ palette and typography, with hex values as the fallback.
 ## Try it live
 
 Run the demo app (`Examples/FlowDemo`), open the Playground, and paste your
-widget's JSON. The demo's `order_card` is this exact recipe in working form:
-`Examples/FlowDemo/FlowDemo/OrderCardWidget.swift`.
+widget's JSON. The demo's `itinerary_card` is this exact recipe in working form:
+`Examples/FlowDemo/FlowDemo/ItineraryCardWidget.swift`.

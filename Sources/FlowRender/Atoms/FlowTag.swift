@@ -41,13 +41,13 @@ public struct FlowTag: View {
 #Preview("FlowTag", traits: .sizeThatFitsLayout) {
     HStack(spacing: 8) {
         FlowTag(TagData(
-            text: TextData(text: "BESTSELLER", color: ColorData(hex: "#FFFFFF")),
+            text: TextData(text: "ESSAY", color: ColorData(hex: "#FFFFFF")),
             backgroundColor: ColorData(hex: "#4F8CFF")
         ))
         FlowTag(TagData(
-            text: TextData(text: "4.2", color: ColorData(hex: "#15803D")),
-            borderColor: ColorData(hex: "#15803D"),
-            icon: IconData(symbol: "star.fill", size: 10, color: ColorData(hex: "#15803D"))
+            text: TextData(text: "12 min", color: ColorData(hex: "#4F8CFF")),
+            borderColor: ColorData(hex: "#4F8CFF"),
+            icon: IconData(symbol: "clock", size: 10, color: ColorData(hex: "#4F8CFF"))
         ))
         FlowTag(TagData(text: TextData(text: "New")))
     }

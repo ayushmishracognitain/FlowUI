@@ -2,7 +2,7 @@ import SwiftUI
 import FlowCore
 import FlowRender
 
-/// `stepper_row`: a title with a quantity stepper.
+/// `stepper_row`: a title with a count stepper.
 ///
 /// The count is ephemeral UI state and lives in the page's `WidgetStateStore`, so
 /// it survives scrolling out of a lazy container. Every change fires the widget's
@@ -12,9 +12,9 @@ import FlowRender
 /// ```jsonc
 /// {
 ///   "type": "stepper_row",
-///   "id": "item_42",
-///   "data": { "title": "USB C Cable", "min": 0, "max": 10, "initial": 1 },
-///   "actions": { "change": { "type": "api", "endpoint": "cart/update", "item": "42" } }
+///   "id": "travellers",
+///   "data": { "title": "Travellers", "min": 0, "max": 10, "initial": 1 },
+///   "actions": { "change": { "type": "api", "endpoint": "trip/update", "trip": "42" } }
 /// }
 /// ```
 public struct StepperRowContent: WidgetContent, Hashable {
@@ -139,8 +139,8 @@ public struct StepperRowWidget: WidgetView {
 #Preview("stepper_row", traits: .sizeThatFitsLayout) {
     StepperRowWidget(
         content: StepperRowContent(
-            title: TextData(text: "USB C Cable", font: FontData(size: 16, weight: "medium")),
-            subtitle: TextData(text: "Braided, 1 m", color: ColorData(hex: "#767676")),
+            title: TextData(text: "Travellers", font: FontData(size: 16, weight: "medium")),
+            subtitle: TextData(text: "Including you", color: ColorData(hex: "#767676")),
             min: 0,
             max: 10,
             initial: 1
