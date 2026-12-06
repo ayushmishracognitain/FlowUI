@@ -66,7 +66,7 @@ repository URL. Or in your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ayushmishracognitain/FlowUI.git", from: "1.1.0")
+    .package(url: "https://github.com/ayushmishracognitain/FlowUI.git", from: "1.0.0")
 ]
 ```
 
