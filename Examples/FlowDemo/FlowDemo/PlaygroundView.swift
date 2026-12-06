@@ -174,9 +174,9 @@ enum PlaygroundTemplates {
         Template(name: "stepper_row", json: wrap("""
         {
           "type": "stepper_row",
-          "id": "travellers",
+          "id": "travelers",
           "layout": { "padding": { "left": 16, "right": 16 } },
-          "data": { "title": "Travellers", "min": 0, "max": 5, "initial": 1 },
+          "data": { "title": "Travelers", "min": 0, "max": 5, "initial": 1 },
           "actions": { "change": { "type": "toast", "message": "Changed" } }
         }
         """)),

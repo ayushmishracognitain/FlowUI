@@ -27,7 +27,7 @@
         still a good looking frame.
 
         The first two drafts animated the mark in the way the site does
-        (FlowLogo.tsx: connector draws, quiet nodes arrive, centre node lands),
+        (FlowLogo.tsx: connector draws, quiet nodes arrive, center node lands),
         fading each element up from opacity 0. Both drafts rendered as an empty
         gradient in Quick Look, with and without animation-fill-mode: backwards,
         because a renderer that parses the animation shorthand but never runs the
@@ -58,7 +58,7 @@
   <rect width="1200" height="380" fill="url(#wash)"/>
   <ellipse class="glow" cx="600" cy="150" rx="430" ry="200" fill="url(#glow)"/>
 
-  <!-- The mark, 32 unit artwork scaled to 104 and centred. -->
+  <!-- The mark, 32 unit artwork scaled to 104 and centered. -->
   <g transform="translate(548 84) scale(3.25)">
     <line x1="7.6" y1="9.28" x2="24.4" y2="22.72"
           stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>

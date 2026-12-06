@@ -12,8 +12,8 @@ import FlowRender
 /// ```jsonc
 /// {
 ///   "type": "stepper_row",
-///   "id": "travellers",
-///   "data": { "title": "Travellers", "min": 0, "max": 10, "initial": 1 },
+///   "id": "travelers",
+///   "data": { "title": "Travelers", "min": 0, "max": 10, "initial": 1 },
 ///   "actions": { "change": { "type": "api", "endpoint": "trip/update", "trip": "42" } }
 /// }
 /// ```
@@ -139,7 +139,7 @@ public struct StepperRowWidget: WidgetView {
 #Preview("stepper_row", traits: .sizeThatFitsLayout) {
     StepperRowWidget(
         content: StepperRowContent(
-            title: TextData(text: "Travellers", font: FontData(size: 16, weight: "medium")),
+            title: TextData(text: "Travelers", font: FontData(size: 16, weight: "medium")),
             subtitle: TextData(text: "Including you", color: ColorData(hex: "#767676")),
             min: 0,
             max: 10,

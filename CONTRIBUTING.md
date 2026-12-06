@@ -1,6 +1,6 @@
 # Contributing to Flow-UI
 
-Flow-UI is free and open source under the MIT licence, and contributions are welcome.
+Flow-UI is free and open source under the MIT license, and contributions are welcome.
 You do not need permission to start. You do need a pull request: `main` is protected
 and nobody pushes commits onto it directly.
 

@@ -21,7 +21,7 @@ final class AdaptiveRenderingTests: XCTestCase {
 
     // MARK: - Fold region
 
-    func testFoldNormalisation() {
+    func testFoldNormalization() {
         let wide = CGSize(width: 867, height: 669)
         let offset = CGPoint(x: 40, y: 40)
         let fold = FoldRegion(minX: 474, maxX: 476)

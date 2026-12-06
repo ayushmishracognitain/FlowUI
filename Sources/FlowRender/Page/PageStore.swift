@@ -158,7 +158,7 @@ public final class PageStore {
         isLoadingMore = true
         defer {
             // New content cleared the flag already and may have started its own
-            // fetch, which owns it now.
+            // fetch, which owns it.
             if pageTask == task {
                 isLoadingMore = false
             }
@@ -166,7 +166,7 @@ public final class PageStore {
         await task.value
     }
 
-    /// Merges a paginated response into whatever is on screen *now*.
+    /// Merges a paginated response into whatever is on screen when the response arrives.
     ///
     /// Read the page after the await: a mutation applied during the fetch belongs
     /// to it. An `api` action's `replace_widget` or a completed refresh that landed

@@ -47,6 +47,7 @@ public struct RefreshPageActionHandler: ActionHandler {
     }
 }
 
+/// A handler for the built in `switch_page` action:
 /// `{"type": "switch_page", "page_id": "reading_unread"}` shows another page in
 /// place of the current one, in the page store that owns the tapped widget.
 ///
@@ -60,7 +61,7 @@ public struct RefreshPageActionHandler: ActionHandler {
 /// a filter sheet, that sheet closes once the new page has landed. A failed or
 /// superseded switch leaves the sheet open.
 ///
-/// An action without a usable `page_id` does nothing. Debug builds log it under
+/// An action without a usable `page_id` does nothing. Debug builds may log it under
 /// the `com.flowui` subsystem, `actions` category.
 public struct SwitchPageActionHandler: ActionHandler {
     /// The toast shown when the new page could not be loaded: "Could not load
@@ -107,7 +108,7 @@ public struct SwitchPageActionHandler: ActionHandler {
             try await store.switchPage(to: pageID)
             closeSourceSheet(context)
         } catch is CancellationError {
-            // A newer switch or refresh owns the page now.
+            // A newer switch or refresh owns the page.
         } catch {
             context.presenter?.show(ToastData(message: Self.failureMessage))
         }
@@ -159,7 +160,7 @@ public struct OpenBottomSheetActionHandler: ActionHandler {
 /// refresh or `switch_page` has put other content on screen before the response
 /// lands, they are skipped, since they would land on a page they were not written
 /// for. The response's toast still shows: the action itself did happen. Debug
-/// builds log the skip under the `com.flowui` subsystem, `actions` category.
+/// builds may log the skip under the `com.flowui` subsystem, `actions` category.
 public struct APIActionHandler: ActionHandler {
     private let report: @MainActor (String) -> Void
 
