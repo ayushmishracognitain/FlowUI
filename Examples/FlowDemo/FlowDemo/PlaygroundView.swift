@@ -359,7 +359,10 @@ enum PlaygroundTemplates {
         }
         """))
     ]
+}
 
+/// The page the playground opens with, and the envelope every template sits in.
+extension PlaygroundTemplates {
     static let startingPage = wrap("""
     {
       "type": "title_block",
@@ -395,7 +398,7 @@ enum PlaygroundTemplates {
     }
     """)
 
-    private static func wrap(_ widgets: String) -> String {
+    fileprivate static func wrap(_ widgets: String) -> String {
         """
         {
           "page": {
