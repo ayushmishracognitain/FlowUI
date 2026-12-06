@@ -51,7 +51,7 @@ public struct WidgetContext: Sendable {
 /// `WidgetContent` payload model. Register the pair once:
 ///
 /// ```swift
-/// registry.register(OrderCardWidget.self)
+/// registry.register(ItineraryCardWidget.self)
 /// ```
 ///
 /// The protocol is `@MainActor` isolated because `View` is. Without that the

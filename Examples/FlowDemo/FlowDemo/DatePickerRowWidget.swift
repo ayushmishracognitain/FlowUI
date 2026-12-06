@@ -11,8 +11,8 @@ import FlowRender
 /// ```jsonc
 /// {
 ///   "type": "date_picker_row",
-///   "id": "delivery_date",
-///   "data": { "title": "Delivery date", "style": "calendar" },
+///   "id": "departure_date",
+///   "data": { "title": "Departure date", "style": "calendar" },
 ///   "actions": { "change": { "type": "toast", "message": "Date updated" } }
 /// }
 /// ```
@@ -72,7 +72,7 @@ struct DatePickerRowWidget: WidgetView {
     VStack(spacing: 20) {
         DatePickerRowWidget(
             content: DatePickerRowContent(
-                title: TextData(text: "Delivery date", font: FontData(size: 16, weight: "semibold")),
+                title: TextData(text: "Departure date", font: FontData(size: 16, weight: "semibold")),
                 style: "calendar"
             ),
             context: .inert()

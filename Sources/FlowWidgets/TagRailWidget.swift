@@ -4,14 +4,18 @@ import FlowRender
 
 /// `tag_rail`: a horizontally scrolling strip of tags, each optionally tappable.
 ///
+/// As a filter row, each tag carries a `switch_page` action and every variant
+/// page marks its own tag as selected. The rail keeps no selection of its own, so
+/// it always shows the selection of the page on screen.
+///
 /// ```jsonc
 /// {
 ///   "type": "tag_rail",
 ///   "data": {
 ///     "tags": [
-///       { "text": "All", "bg_color": "#4F8CFF", "action": { "type": "api", "filter": "all" } },
-///       { "text": "Audio" },
-///       { "text": "Wearables" }
+///       { "text": "All", "bg_color": "#4F8CFF", "action": { "type": "switch_page", "page_id": "reading_all" } },
+///       { "text": "Unread", "action": { "type": "switch_page", "page_id": "reading_unread" } },
+///       { "text": "Essays", "action": { "type": "switch_page", "page_id": "reading_essays" } }
 ///     ]
 ///   }
 /// }
@@ -68,9 +72,9 @@ public struct TagRailWidget: WidgetView {
                 backgroundColor: ColorData(hex: "#4F8CFF"),
                 cornerRadius: CornerRadiusData(uniform: 14)
             ),
-            TagData(text: TextData(text: "Audio"), cornerRadius: CornerRadiusData(uniform: 14)),
-            TagData(text: TextData(text: "Wearables"), cornerRadius: CornerRadiusData(uniform: 14)),
-            TagData(text: TextData(text: "Laptops"), cornerRadius: CornerRadiusData(uniform: 14))
+            TagData(text: TextData(text: "Unread"), cornerRadius: CornerRadiusData(uniform: 14)),
+            TagData(text: TextData(text: "Essays"), cornerRadius: CornerRadiusData(uniform: 14)),
+            TagData(text: TextData(text: "Fiction"), cornerRadius: CornerRadiusData(uniform: 14))
         ]),
         context: .inert()
     )

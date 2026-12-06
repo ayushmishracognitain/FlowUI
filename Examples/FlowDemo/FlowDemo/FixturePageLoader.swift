@@ -39,8 +39,8 @@ struct FixturePageLoader: PageLoader {
     /// Canned `ActionResponse` payloads for the demo's `api` actions.
     private func actionResponse(for payload: JSONValue) throws -> Data {
         switch payload["endpoint"]?.stringValue {
-        case "favourite":
-            let widgetID = payload["widget_id"]?.stringValue ?? "product_1"
+        case "favorite":
+            let widgetID = payload["widget_id"]?.stringValue ?? "book_1"
             let response = """
             {
               "mutations": [
@@ -59,19 +59,21 @@ struct FixturePageLoader: PageLoader {
                     },
                     "data": {
                       "image": { "url": "https://picsum.photos/id/9/144", "aspect_ratio": 1, "corner_radius": 10 },
-                      "title": { "text": "AirPods Pro 2", "font": { "size": 16, "weight": "semibold" } },
-                      "subtitle": { "text": "Now in your favourites", "color": "#B7791F" },
+                      "title": { "text": "Walden", "font": { "size": 16, "weight": "semibold" } },
+                      "subtitle": { "text": "Now in your favorites", "color": "#B7791F" },
                       "trailing_icon": { "symbol": "heart.fill", "size": 16, "color": "#4F8CFF" }
                     }
                   }
                 }
               ],
-              "toast": { "message": "Added to favourites" }
+              "toast": { "message": "Added to favorites" }
             }
             """
             return Data(response.utf8)
-        case "cart/update":
-            return Data(#"{"mutations": [], "toast": {"message": "Quantity updated"}}"#.utf8)
+        case "trip/update":
+            return Data(#"{"mutations": [], "toast": {"message": "Travelers updated"}}"#.utf8)
+        case "reading/update":
+            return Data(#"{"mutations": [], "toast": {"message": "Reading plan updated"}}"#.utf8)
         default:
             return Data(#"{"mutations": [], "toast": {"message": "Action received"}}"#.utf8)
         }

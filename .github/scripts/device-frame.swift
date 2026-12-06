@@ -2,15 +2,13 @@
 //
 //  device-frame.swift
 //
-//  Drops a simulator screenshot into the iPhone frame used by the docs site, so
-//  README mockups and site mockups are the same object rather than two things
-//  that happen to look similar.
+//  Drops a simulator screenshot into a device frame image, so every README
+//  mockup is composed the same way.
 //
 //  Usage:
 //    swift .github/scripts/device-frame.swift <screenshot.png> <frame.png> <out.png> [scale]
 //
-//  The geometry is not guessed. It is the same set of constants the docs site
-//  renders with, in DeviceFrames.tsx over in the flow-ui-doc-website repo:
+//  The geometry belongs to the frame image this script is used with:
 //
 //    SCREEN_INSET          left/right 6.67%, top/bottom 3.3% of the frame
 //    SCREEN_RADIUS         6.8% of screen height
@@ -80,7 +78,7 @@ context.scaleBy(x: scale, y: scale)
 context.interpolationQuality = .high
 
 // The capture fills the glass. Aspect ratios agree to three decimals, so this is
-// a fit rather than a stretch, but centre it anyway in case a future device does
+// a fit rather than a stretch, but center it anyway in case a future device does
 // not line up as neatly.
 let captureAspect = Double(screenshot.width) / Double(screenshot.height)
 let screenAspect = screen.width / screen.height
@@ -100,7 +98,7 @@ context.clip()
 context.draw(screenshot, in: drawRect)
 context.restoreGState()
 
-// Chrome last, over the whole canvas, exactly as the site layers it.
+// Chrome last, over the whole canvas.
 context.draw(chrome, in: CGRect(origin: .zero, size: frameSize))
 
 guard let output = context.makeImage() else { fail("could not render the composite") }

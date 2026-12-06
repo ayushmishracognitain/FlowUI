@@ -38,7 +38,7 @@ enum Demo {
     static func makeRegistry() -> WidgetRegistry {
         let registry = WidgetRegistry()
         FlowWidgets.register(on: registry)
-        registry.register(OrderCardWidget.self)
+        registry.register(ItineraryCardWidget.self)
         registry.register(DatePickerRowWidget.self)
         return registry
     }

@@ -9,11 +9,11 @@
           "id": "hero",
           "layout": {
             "padding": { "top": 18, "left": 16, "right": 16, "bottom": 18 },
-            "gradient": { "colors": [ { "hex": "#F8CB46" }, { "hex": "#F97316" } ], "angle": 35 }
+            "gradient": { "colors": [ { "hex": "#4F8CFF" }, { "hex": "#7C5CFF" } ], "angle": 35 }
           },
           "data": {
-            "title": { "text": "Gadgets in minutes", "font": { "size": 26, "weight": "heavy" }, "color": "#1C1C1C" },
-            "subtitle": { "text": "Superfast delivery, gradient everything", "color": "#BB1C1C1C" }
+            "title": { "text": "Four days in Lisbon", "font": { "size": 26, "weight": "heavy" }, "color": "#FFFFFF" },
+            "subtitle": { "text": "Hills, trams and custard tarts, gradient everything", "color": "#CCFFFFFF" }
           }
         }
       ]
@@ -26,23 +26,23 @@
           {
             "type": "title_block",
             "id": "chip_1",
-            "layout": { "width": 0.6, "padding": { "top": 16, "left": 14, "right": 14, "bottom": 16 }, "corner_radius": 16, "gradient": { "colors": [ { "hex": "#059669" }, { "hex": "#34D399" } ], "angle": 45 } },
-            "data": { "title": { "text": "Chargers", "font": { "size": 17, "weight": "bold" }, "color": "#FFFFFF" }, "subtitle": { "text": "From 499", "color": "#CCFFFFFF" } },
-            "actions": { "tap": { "type": "toast", "message": "Chargers tapped" } }
+            "layout": { "width": 0.6, "padding": { "top": 16, "left": 14, "right": 14, "bottom": 16 }, "corner_radius": 16, "gradient": { "colors": [ { "hex": "#4F8CFF" }, { "hex": "#7C5CFF" } ], "angle": 45 } },
+            "data": { "title": { "text": "Day 1, Alfama", "font": { "size": 17, "weight": "bold" }, "color": "#FFFFFF" }, "subtitle": { "text": "Tiles, viewpoints, fado", "color": "#CCFFFFFF" } },
+            "actions": { "tap": { "type": "toast", "message": "Day 1 tapped" } }
           },
           {
             "type": "title_block",
             "id": "chip_2",
-            "layout": { "width": 0.6, "padding": { "top": 16, "left": 14, "right": 14, "bottom": 16 }, "corner_radius": 16, "gradient": { "colors": [ { "hex": "#6366F1" }, { "hex": "#EC4899" } ], "angle": 45 } },
-            "data": { "title": { "text": "Audio", "font": { "size": 17, "weight": "bold" }, "color": "#FFFFFF" }, "subtitle": { "text": "From 1,299", "color": "#CCFFFFFF" } },
-            "actions": { "tap": { "type": "toast", "message": "Audio tapped" } }
+            "layout": { "width": 0.6, "padding": { "top": 16, "left": 14, "right": 14, "bottom": 16 }, "corner_radius": 16, "gradient": { "colors": [ { "hex": "#7C5CFF" }, { "hex": "#C25CFF" } ], "angle": 45 } },
+            "data": { "title": { "text": "Day 2, Belem", "font": { "size": 17, "weight": "bold" }, "color": "#FFFFFF" }, "subtitle": { "text": "Tower, monastery, tarts", "color": "#CCFFFFFF" } },
+            "actions": { "tap": { "type": "toast", "message": "Day 2 tapped" } }
           },
           {
             "type": "title_block",
             "id": "chip_3",
-            "layout": { "width": 0.6, "padding": { "top": 16, "left": 14, "right": 14, "bottom": 16 }, "corner_radius": 16, "gradient": { "colors": [ { "hex": "#F43F5E" }, { "hex": "#F97316" } ], "angle": 45 } },
-            "data": { "title": { "text": "Smart home", "font": { "size": 17, "weight": "bold" }, "color": "#FFFFFF" }, "subtitle": { "text": "From 899", "color": "#CCFFFFFF" } },
-            "actions": { "tap": { "type": "toast", "message": "Smart home tapped" } }
+            "layout": { "width": 0.6, "padding": { "top": 16, "left": 14, "right": 14, "bottom": 16 }, "corner_radius": 16, "gradient": { "colors": [ { "hex": "#4F8CFF" }, { "hex": "#2BB6C9" } ], "angle": 45 } },
+            "data": { "title": { "text": "Day 3, Sintra", "font": { "size": 17, "weight": "bold" }, "color": "#FFFFFF" }, "subtitle": { "text": "Palaces and forest trails", "color": "#CCFFFFFF" } },
+            "actions": { "tap": { "type": "toast", "message": "Day 3 tapped" } }
           }
         ]
       },
@@ -59,7 +59,7 @@
           {
             "type": "button_row",
             "id": "cta_deeplink",
-            "data": { "buttons": [ { "title": { "text": "Book a delivery slot", "color": "#FFFFFF" }, "bg_color": "#059669", "corner_radius": 12, "full_width": true, "icon": { "symbol": "calendar", "size": 15, "color": "#FFFFFF" }, "action": { "type": "deeplink", "url": "flowdemo://page/checkout" } } ] }
+            "data": { "buttons": [ { "title": { "text": "Pick your dates", "color": "#FFFFFF" }, "bg_color": "#4F8CFF", "corner_radius": 12, "full_width": true, "icon": { "symbol": "calendar", "size": 15, "color": "#FFFFFF" }, "action": { "type": "deeplink", "url": "flowdemo://page/trip_dates" } } ] }
           },
           {
             "type": "button_row",
@@ -76,7 +76,7 @@
                 "config": { "detents": [0.4], "grabber": true, "corner_radius": 28 },
                 "header": {
                   "widgets": [
-                    { "type": "title_block", "id": "sheet_hero", "layout": { "padding": { "top": 22, "left": 16, "right": 16, "bottom": 14 }, "gradient": { "colors": [ { "hex": "#F8CB46" }, { "hex": "#F97316" } ], "angle": 35 } }, "data": { "title": { "text": "Sheets are pages too", "font": { "size": 20, "weight": "heavy" }, "color": "#1C1C1C" }, "subtitle": { "text": "Same widgets, same JSON, different chrome", "color": "#BB1C1C1C" } } }
+                    { "type": "title_block", "id": "sheet_hero", "layout": { "padding": { "top": 22, "left": 16, "right": 16, "bottom": 14 }, "gradient": { "colors": [ { "hex": "#4F8CFF" }, { "hex": "#7C5CFF" } ], "angle": 35 } }, "data": { "title": { "text": "Sheets are pages too", "font": { "size": 20, "weight": "heavy" }, "color": "#FFFFFF" }, "subtitle": { "text": "Same widgets, same JSON, different chrome", "color": "#CCFFFFFF" } } }
                   ]
                 },
                 "sections": [
@@ -86,7 +86,7 @@
                 ],
                 "footer": {
                   "widgets": [
-                    { "type": "button_row", "id": "sheet_done", "layout": { "padding": { "top": 12, "left": 16, "right": 16, "bottom": 12 } }, "data": { "buttons": [ { "title": { "text": "Done", "color": "#FFFFFF" }, "bg_color": "#059669", "full_width": true, "action": { "type": "dismiss" } } ] } }
+                    { "type": "button_row", "id": "sheet_done", "layout": { "padding": { "top": 12, "left": 16, "right": 16, "bottom": 12 } }, "data": { "buttons": [ { "title": { "text": "Done", "color": "#FFFFFF" }, "bg_color": "#4F8CFF", "full_width": true, "action": { "type": "dismiss" } } ] } }
                   ]
                 }
               }

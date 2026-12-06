@@ -174,9 +174,9 @@ enum PlaygroundTemplates {
         Template(name: "stepper_row", json: wrap("""
         {
           "type": "stepper_row",
-          "id": "qty",
+          "id": "travelers",
           "layout": { "padding": { "left": 16, "right": 16 } },
-          "data": { "title": "Quantity", "min": 0, "max": 5, "initial": 1 },
+          "data": { "title": "Travelers", "min": 0, "max": 5, "initial": 1 },
           "actions": { "change": { "type": "toast", "message": "Changed" } }
         }
         """)),
@@ -201,15 +201,16 @@ enum PlaygroundTemplates {
           }
         }
         """)),
+        thread,
         Template(name: "separator", json: wrap("""
         {
           "type": "separator",
           "data": { "style": "dashed", "insets": { "left": 16, "right": 16 } }
         }
         """)),
-        Template(name: "order_card (host widget)", json: wrap("""
+        Template(name: "itinerary_card (host widget)", json: wrap("""
         {
-          "type": "order_card",
+          "type": "itinerary_card",
           "layout": {
             "margin": { "left": 16, "right": 16 },
             "padding": { "top": 14, "left": 14, "right": 14, "bottom": 14 },
@@ -217,20 +218,12 @@ enum PlaygroundTemplates {
             "border": { "width": 1, "color": "#EAEAEA" }
           },
           "data": {
-            "order_number": {
-              "text": "Order #1",
+            "destination": {
+              "text": "Lisbon",
               "font": { "size": 16, "weight": "semibold" }
             },
-            "status": {
-              "text": {
-                "text": "READY",
-                "color": "#15803D",
-                "font": { "size": 10, "weight": "bold" }
-              },
-              "bg_color": "#DCFCE7"
-            },
-            "items": [ "1 x Magic Keyboard" ],
-            "total": "Total 99"
+            "stops": [ "Alfama walk", "Belem by tram" ],
+            "date_range": "12 to 15 May"
           }
         }
         """)),
@@ -290,7 +283,7 @@ enum PlaygroundTemplates {
                             "buttons": [
                               {
                                 "title": { "text": "Done", "color": "#FFFFFF" },
-                                "bg_color": "#15803D",
+                                "bg_color": "#4F8CFF",
                                 "full_width": true,
                                 "action": { "type": "dismiss" }
                               }
@@ -313,7 +306,10 @@ enum PlaygroundTemplates {
         }
         """))
     ]
+}
 
+/// The page the playground opens with, and the envelope every template sits in.
+extension PlaygroundTemplates {
     static let startingPage = wrap("""
     {
       "type": "title_block",
@@ -349,7 +345,7 @@ enum PlaygroundTemplates {
     }
     """)
 
-    private static func wrap(_ widgets: String) -> String {
+    static func wrap(_ widgets: String) -> String {
         """
         {
           "page": {

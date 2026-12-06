@@ -3,12 +3,22 @@ import FlowCore
 
 /// What an action handler can reach while handling.
 public struct ActionContext {
+    /// The id of the widget that fired the action, when a widget did.
     public let sourceWidgetID: String?
+    /// The page store the action belongs to; for a sheet, the page that presented it.
     public weak var pageStore: PageStore?
+    /// The presentation state of that page: its sheet, toast and dismissal.
     public let presenter: FlowPresenter?
+    /// The id of the presented sheet the action came from, or `nil` when it came
+    /// from the page itself. `switch_page` closes this sheet once the new page lands.
+    public let sourceSheetID: String?
+    /// The presentation of the source sheet that was on screen when the context
+    /// was made, which `switch_page` compares instead of the id alone.
+    let sourceSheetPresentation: Int?
     /// Re-enters the dispatcher, for handlers that unwrap composite actions.
     public let redispatch: @MainActor (ActionData) -> Void
 
+    /// Creates a context for an action that came from the page itself.
     public init(
         sourceWidgetID: String?,
         pageStore: PageStore?,
@@ -18,6 +28,49 @@ public struct ActionContext {
         self.sourceWidgetID = sourceWidgetID
         self.pageStore = pageStore
         self.presenter = presenter
+        self.sourceSheetID = nil
+        self.sourceSheetPresentation = nil
+        self.redispatch = redispatch
+    }
+
+    /// Creates a context that names the presented sheet the action came from.
+    ///
+    /// Make it when the action fires: it records which presentation of that sheet
+    /// is on screen at that moment. When no sheet with `sourceSheetID` is
+    /// presented then, `switch_page` closes no sheet.
+    @MainActor
+    public init(
+        sourceWidgetID: String?,
+        pageStore: PageStore?,
+        presenter: FlowPresenter?,
+        sourceSheetID: String?,
+        redispatch: @escaping @MainActor (ActionData) -> Void = { _ in }
+    ) {
+        let isPresented = sourceSheetID != nil && presenter?.activeSheet?.id == sourceSheetID
+        self.init(
+            sourceWidgetID: sourceWidgetID,
+            pageStore: pageStore,
+            presenter: presenter,
+            sourceSheetID: sourceSheetID,
+            sourceSheetPresentation: isPresented ? presenter?.sheetPresentation : nil,
+            redispatch: redispatch
+        )
+    }
+
+    /// Creates a context with every value given, for rebuilding one.
+    init(
+        sourceWidgetID: String?,
+        pageStore: PageStore?,
+        presenter: FlowPresenter?,
+        sourceSheetID: String?,
+        sourceSheetPresentation: Int?,
+        redispatch: @escaping @MainActor (ActionData) -> Void
+    ) {
+        self.sourceWidgetID = sourceWidgetID
+        self.pageStore = pageStore
+        self.presenter = presenter
+        self.sourceSheetID = sourceSheetID
+        self.sourceSheetPresentation = sourceSheetPresentation
         self.redispatch = redispatch
     }
 }
@@ -41,9 +94,9 @@ public struct ActionLogEntry: Identifiable, Sendable {
 
 /// Routes backend declared actions to whoever understands them.
 ///
-/// Ships with handlers for `toast`, `dismiss`, `refresh_page`, `open_bottom_sheet`
-/// and `api`. Deeplinks are deliberately absent: navigation belongs to the host,
-/// which registers its own handler:
+/// Ships with handlers for `toast`, `dismiss`, `refresh_page`, `switch_page`,
+/// `open_bottom_sheet` and `api`. Deeplinks are deliberately absent: navigation
+/// belongs to the host, which registers its own handler:
 ///
 /// ```swift
 /// dispatcher.register(MyDeeplinkHandler())
@@ -52,7 +105,7 @@ public struct ActionLogEntry: Identifiable, Sendable {
 @MainActor
 public final class ActionDispatcher {
     private var handlers: [any ActionHandler] = []
-    /// Handles for actions still running, so they can be cancelled together.
+    /// Handles for actions still running, so they can be canceled together.
     private var inFlight: [Task<Void, Never>] = []
     /// Recent dispatches, newest last. Populated in debug builds only.
     public private(set) var log: [ActionLogEntry] = []
@@ -63,6 +116,7 @@ public final class ActionDispatcher {
             register(ToastActionHandler())
             register(DismissActionHandler())
             register(RefreshPageActionHandler())
+            register(SwitchPageActionHandler())
             register(OpenBottomSheetActionHandler())
             register(APIActionHandler())
         }
@@ -94,20 +148,30 @@ public final class ActionDispatcher {
     }
 
     private func route(_ action: ActionData, context: ActionContext) async {
-        // The redispatch closure used to capture the same `context` variable that
-        // then stored it, which is a reference cycle on the captured box and leaked
-        // one context per dispatched action. Rebuilding a plain context from locals
-        // means the closure captures values, not the box holding itself.
+        // The context handed to handlers is rebuilt from plain locals, so the
+        // redispatch closure captures values and never the context that stores it.
+        // Capturing the context would be a reference cycle, one per action.
         let widgetID = context.sourceWidgetID
         let store = context.pageStore
         let presenter = context.presenter
+        let sheetID = context.sourceSheetID
+        let sheetPresentation = context.sourceSheetPresentation
 
         let resolved = ActionContext(
             sourceWidgetID: widgetID,
             pageStore: store,
             presenter: presenter,
+            sourceSheetID: sheetID,
+            sourceSheetPresentation: sheetPresentation,
             redispatch: { [weak self] inner in
-                let fresh = ActionContext(sourceWidgetID: widgetID, pageStore: store, presenter: presenter)
+                let fresh = ActionContext(
+                    sourceWidgetID: widgetID,
+                    pageStore: store,
+                    presenter: presenter,
+                    sourceSheetID: sheetID,
+                    sourceSheetPresentation: sheetPresentation,
+                    redispatch: { _ in }
+                )
                 self?.dispatch(inner, context: fresh)
             }
         )

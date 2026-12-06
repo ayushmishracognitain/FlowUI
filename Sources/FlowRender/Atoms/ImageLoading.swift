@@ -58,9 +58,9 @@ struct FlowDecodedImage: @unchecked Sendable {
 
 /// A small in memory cache of *decoded* images.
 ///
-/// `URLCache` stores bytes. Turning bytes into a bitmap is the expensive half and
-/// it used to happen on every appearance, on the main thread. `NSCache` is already
-/// thread safe and evicts under memory pressure, which is exactly the policy we want.
+/// `URLCache` stores bytes. Decoding is the expensive half, so the bitmap is
+/// cached too and decoded once, off the main actor. `NSCache` is thread safe and
+/// evicts under memory pressure.
 final class FlowDecodedImageCache: @unchecked Sendable {
     static let shared = FlowDecodedImageCache()
 

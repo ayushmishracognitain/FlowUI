@@ -97,6 +97,9 @@ public struct PageModel: Decodable, Sendable {
     public var footer: PageBar?
     public var pagination: PaginationModel?
     public var refresh: RefreshModel?
+    /// Layout for wider containers: a capped content column or two panes. `nil` keeps
+    /// the single full width column every client renders.
+    public var layout: FlowPageLayout?
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -106,6 +109,7 @@ public struct PageModel: Decodable, Sendable {
         case footer
         case pagination
         case refresh
+        case layout
     }
 
     public init(
@@ -126,6 +130,29 @@ public struct PageModel: Decodable, Sendable {
         self.refresh = refresh
     }
 
+    /// Creates a page that also declares how it lays out on wider containers.
+    public init(
+        id: String,
+        nav: NavModel? = nil,
+        header: PageBar? = nil,
+        sections: [SectionModel] = [],
+        footer: PageBar? = nil,
+        pagination: PaginationModel? = nil,
+        refresh: RefreshModel? = nil,
+        layout: FlowPageLayout?
+    ) {
+        self.init(
+            id: id,
+            nav: nav,
+            header: header,
+            sections: sections,
+            footer: footer,
+            pagination: pagination,
+            refresh: refresh
+        )
+        self.layout = layout
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(String.self, forKey: .id)
@@ -136,10 +163,29 @@ public struct PageModel: Decodable, Sendable {
         footer = try container.decodeIfPresent(PageBar.self, forKey: .footer)
         pagination = try container.decodeIfPresent(PaginationModel.self, forKey: .pagination)
         refresh = try container.decodeIfPresent(RefreshModel.self, forKey: .refresh)
+        let diagnostics = decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics
+        layout = container.decodeLeniently(FlowPageLayout.self, forKey: .layout, recordingTo: diagnostics)
 
-        // A page arrives with unique widget ids or it does not render correctly,
-        // so settle that here rather than trusting every backend to get it right.
-        makeWidgetIdentifiersUnique(recordingTo: decoder.userInfo[.flowDiagnostics] as? DecodeDiagnostics)
+        if layout?.split != nil, pagination != nil {
+            // A split page with pagination stays one column; the renderer decides
+            // that, and the backend hears about it here.
+            diagnostics?.recordNotice(
+                .splitRefused,
+                codingPath: container.codingPath + [CodingKeys.layout],
+                message: "Showing one column: a page that paginates does not split"
+            )
+        }
+
+        // A page arrives with unique section and widget ids or it does not render
+        // correctly, so settle that here rather than trusting every backend to get it right.
+        makeSectionIdentifiersUnique(recordingTo: diagnostics)
+        makeWidgetIdentifiersUnique(recordingTo: diagnostics)
+    }
+
+    /// Whether the page fetches more sections as it scrolls. A page that paginates
+    /// is shown as one column even when it declares a split.
+    public var paginates: Bool {
+        pagination != nil
     }
 
     /// All widgets across header, sections and footer, in render order.
